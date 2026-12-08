@@ -94,7 +94,7 @@ h1{font-size:clamp(44px,8vw,88px);font-weight:800;margin:6px 0 22px}
 /* fechamento */
 .close{max-width:640px;margin:44px auto 0;padding:44px 32px}
 .close p{font-size:16px;color:var(--soft)}
-.btn{display:inline-flex;align-items:center;justify-content:center;margin-top:28px;padding:17px 30px;border-radius:14px;background:var(--grad);color:#0a0a0a;font-weight:800;font-size:13px;letter-spacing:.1em;text-transform:uppercase;text-decoration:none}
+.btn{display:inline-flex;align-items:center;justify-content:center;margin-top:34px;padding:17px 30px;border-radius:14px;background:var(--grad);color:#0a0a0a;font-weight:800;font-size:13px;letter-spacing:.1em;text-transform:uppercase;text-decoration:none}
 .contacts{display:flex;justify-content:center;gap:36px;margin-top:28px}
 .contacts small{display:block;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
 .contacts a{color:var(--white);font-weight:600;font-size:16px;text-decoration:none}
@@ -125,7 +125,7 @@ footer{padding:26px 24px;border-top:1px solid var(--line);font-size:12px;color:v
   .media{padding:24px 22px}
   .media-val{font-size:26px}
   .close{margin-top:34px;padding:34px 22px}
-  .btn{width:100%}
+  .btn{width:100%;max-width:420px}
   .contacts{gap:24px}
 }
 </style>
@@ -142,7 +142,7 @@ footer{padding:26px 24px;border-top:1px solid var(--line);font-size:12px;color:v
 <section id="hero">
   <div class="eyebrow">Bourbon Films &middot; CityMix</div>
   <h1>A agência do<br><span class="grad">CityMix.</span></h1>
-  <p class="hero-sub">Estratégia, mídia digital e offline, em um só lugar.</p>
+  <p class="hero-sub">Estratégia, digital e offline.</p>
   <div class="meta">
     <div><small>Contrato</small><b>12 meses</b></div>
     <div><small>Sala</small><b>33,5 m²</b></div>
@@ -153,21 +153,8 @@ footer{padding:26px 24px;border-top:1px solid var(--line);font-size:12px;color:v
 <div class="sep"></div>
 
 <section class="rev">
-  <div class="eyebrow">Quem somos</div>
-  <h2>Agência com <span class="grad">produção própria.</span></h2>
-  <div class="g3 three">
-    <div class="glass stat"><b>+14</b><span>anos</span></div>
-    <div class="glass stat"><b>+125</b><span>clientes</span></div>
-    <div class="glass stat"><b>+500</b><span>projetos</span></div>
-  </div>
-</section>
-
-<div class="sep"></div>
-
-<section class="rev">
   <div class="eyebrow">O que entregamos</div>
   <h2>Tudo <span class="grad">incluso.</span></h2>
-  <p class="sub">Três frentes, um único valor.</p>
   <div class="g3">
     <div class="glass card">
       <div class="tag">01</div>
@@ -197,13 +184,12 @@ footer{padding:26px 24px;border-top:1px solid var(--line);font-size:12px;color:v
     <div class="row"><span>Agência completa</span><span>R$ 7.600,00</span></div>
     <div class="row credit"><span>Crédito da sala</span><span>- R$ 1.700,00</span></div>
     <div class="row total"><span>Por mês</span><span>R$ 5.900,00</span></div>
-    <p class="inv-foot">Condomínio da sala por conta da Bourbon Films.</p>
   </div>
   <div class="glass media">
     <div class="tag">Verba para anúncios &middot; sugestão</div>
     <div class="media-val">R$ 2.000,00 <small>/ mês</small></div>
     <div class="chips"><span>Instagram</span><span>Facebook</span><span>Google</span></div>
-    <p>Valor que impulsiona os anúncios. Pago pelo CityMix direto às plataformas.</p>
+    <p>Pago direto às plataformas.</p>
   </div>
 </section>
 
@@ -213,24 +199,9 @@ footer{padding:26px 24px;border-top:1px solid var(--line);font-size:12px;color:v
   <div class="eyebrow">Como funciona</div>
   <h2>Simples e <span class="grad">transparente.</span></h2>
   <div class="g3">
-    <div class="glass rule"><h3>Valor fixo</h3><p>Remunera a equipe dedicada, não o volume do mês.</p></div>
-    <div class="glass rule"><h3>Veiculação</h3><p>Anúncios, rádio, TV, outdoor e impressos: pagos aos fornecedores.</p></div>
-    <div class="glass rule"><h3>Site</h3><p>Sem custo de criação. Domínio em nome do CityMix.</p></div>
-    <div class="glass rule"><h3>Conteúdo</h3><p>Uso livre pelo CityMix. Exibição no portfólio da Bourbon.</p></div>
-    <div class="glass rule"><h3>Sala</h3><p>Locação de 24 meses. Aluguel abatido todo mês.</p></div>
-    <div class="glass rule"><h3>Contrato</h3><p>12 meses. Pagamento e rescisão definidos em contrato.</p></div>
-  </div>
-</section>
-
-<div class="sep"></div>
-
-<section class="rev">
-  <div class="eyebrow">Resultados</div>
-  <h2>Se constroem <span class="grad">com tempo.</span></h2>
-  <div class="g3">
-    <div class="glass phase"><div class="tag">Meses 1 a 3</div><h3>Testar</h3><p>Formatos e públicos.</p></div>
-    <div class="glass phase"><div class="tag">Meses 4 a 6</div><h3>Ajustar</h3><p>O que funciona cresce.</p></div>
-    <div class="glass phase"><div class="tag">Meses 7 a 12</div><h3>Escalar</h3><p>Mais força no que dá certo.</p></div>
+    <div class="glass rule"><h3>Valor fixo</h3><p>Não varia com a demanda do mês.</p></div>
+    <div class="glass rule"><h3>Veiculação</h3><p>Mídia e impressão pagas aos fornecedores.</p></div>
+    <div class="glass rule"><h3>Site</h3><p>Sem custo de criação.</p></div>
   </div>
 </section>
 
@@ -239,14 +210,7 @@ footer{padding:26px 24px;border-top:1px solid var(--line);font-size:12px;color:v
 <section class="rev" id="closing">
   <div class="eyebrow">Próximo passo</div>
   <h2>Vamos <span class="grad">começar?</span></h2>
-  <div class="glass close">
-    <p>Com o seu ok, enviamos o contrato e planejamos o primeiro mês.</p>
-    <a class="btn" href="https://wa.me/5583998683878?text=Ol%C3%A1!%20Vi%20a%20proposta%20de%20parceria%20Bourbon%20Films%20e%20CityMix%20e%20quero%20conversar." target="_blank" rel="noopener">Conversar sobre a parceria</a>
-    <div class="contacts">
-      <div><small>WhatsApp</small><a href="https://wa.me/5583998683878" target="_blank" rel="noopener">83 99868-3878</a></div>
-      <div><small>Instagram</small><a href="https://instagram.com/bourbonfilm" target="_blank" rel="noopener">@bourbonfilm</a></div>
-    </div>
-  </div>
+  <a class="btn" href="https://wa.me/5583998683878?text=Ol%C3%A1!%20Vi%20a%20proposta%20de%20parceria%20Bourbon%20Films%20e%20CityMix%20e%20quero%20conversar." target="_blank" rel="noopener">Conversar sobre a parceria</a>
 </section>
 
 <footer>Bourbon Films &middot; Campina Grande, PB</footer>
