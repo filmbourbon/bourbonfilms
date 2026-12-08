@@ -74,7 +74,9 @@ h1{font-size:clamp(44px,8vw,88px);font-weight:800;margin:6px 0 22px}
 .row.total{margin-top:10px;padding-top:18px;border-top:1px dashed rgba(255,255,255,.18);color:var(--white);font-weight:700;font-size:16px;align-items:center}
 .row.total span:last-child{font-size:clamp(30px,5vw,38px);font-weight:800;background:var(--grad);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
 .inv-foot{margin-top:14px;font-size:13px;color:var(--muted);text-align:center}
-.media{max-width:560px;margin:14px auto 0;padding:28px 34px;border-style:dashed}
+.apart{display:flex;align-items:center;gap:14px;max-width:560px;margin:26px auto 14px;font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted)}
+.apart::before,.apart::after{content:'';flex:1;height:1px;background:var(--line)}
+.media{max-width:560px;margin:0 auto;padding:28px 34px;border-style:dashed}
 .media-val{font-size:30px;font-weight:800;margin:8px 0 2px}
 .media-val small{font-size:15px;font-weight:500;color:var(--muted)}
 .chips{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin:14px 0}
@@ -185,24 +187,20 @@ footer{padding:26px 24px;border-top:1px solid var(--line);font-size:12px;color:v
     <div class="row credit"><span>Crédito da sala</span><span>- R$ 1.700,00</span></div>
     <div class="row total"><span>Por mês</span><span>R$ 5.900,00</span></div>
   </div>
+  <div class="apart">À parte</div>
   <div class="glass media">
-    <div class="tag">Verba para anúncios &middot; sugestão</div>
+    <div class="tag">Verba para anúncios</div>
     <div class="media-val">R$ 2.000,00 <small>/ mês</small></div>
     <div class="chips"><span>Instagram</span><span>Facebook</span><span>Google</span></div>
-    <p>Pago direto às plataformas.</p>
+    <p>Sugestão inicial. Não está incluída na parceria: é paga direto às plataformas.</p>
   </div>
 </section>
 
 <div class="sep"></div>
 
 <section class="rev">
-  <div class="eyebrow">Como funciona</div>
-  <h2>Simples e <span class="grad">transparente.</span></h2>
-  <div class="g3">
-    <div class="glass rule"><h3>Valor fixo</h3><p>Não varia com a demanda do mês.</p></div>
-    <div class="glass rule"><h3>Veiculação</h3><p>Mídia e impressão pagas aos fornecedores.</p></div>
-    <div class="glass rule"><h3>Site</h3><p>Sem custo de criação.</p></div>
-  </div>
+  <div class="eyebrow">Próximo passo</div>
+  <h2>Vamos fazer o CityMix <span class="grad">crescer.</span></h2>
 </section>
 
 <script>
