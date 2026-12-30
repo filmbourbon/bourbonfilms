@@ -112,7 +112,8 @@ service cloud.firestore {
     // textos e números institucionais publicados (contadores, nota do Google, etc.)
     match /site/{doc} {
       allow read: if true;
-      allow write: if editar('conteudo');
+      // "medicao" guarda os identificadores do Google Analytics, Google Ads e Meta Pixel: só quem gere configurações altera
+      allow write: if (doc != 'medicao' && editar('conteudo')) || (doc == 'medicao' && editar('config'));
     }
     // Diário de Produção: público só o que foi publicado ou cuja hora programada já chegou
     match /diario/{id} {
@@ -243,7 +244,19 @@ service cloud.firestore {
       allow delete: if editar('crm');
     }
 
-    // ---------- medição própria do site (sem cookies, sem dados pessoais) ----------
+    // ---------- registro das escolhas de cookies (sem nome, e-mail ou IP): só se acrescenta ----------
+    match /consentimentos/{id} {
+      allow create: if id.matches('^[a-z0-9]{16}$')
+        && request.resource.data.keys().hasOnly(['v', 'metricas', 'marketing', 'acao', 'anterior', 'f', 'p', 'em'])
+        && request.resource.data.v is int && request.resource.data.metricas is bool && request.resource.data.marketing is bool
+        && request.resource.data.acao in ['todos', 'necessarios', 'personalizado']
+        && request.resource.data.get('anterior', '').matches('^([a-z0-9]{16})?$')
+        && texto(request.resource.data.f, 40) && texto(request.resource.data.p, 80) && agora(request.resource.data.em);
+      allow read: if ler('analytics');
+      allow delete: if isOwner();
+    }
+
+    // ---------- medição própria do site (só com consentimento para métricas, sem dados pessoais) ----------
     match /eventos/{id} {
       allow create: if request.resource.data.keys().hasOnly(['t', 'p', 'r', 'dv', 'dia', 'x', 'em', 'c', 's', 'i', 'v'])
         && texto(request.resource.data.get('c', ''), 20) && texto(request.resource.data.get('s', ''), 12)

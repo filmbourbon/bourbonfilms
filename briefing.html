@@ -13,10 +13,7 @@
 <meta property="og:description" content="Conte o seu projeto para a Bourbon Films e receba uma proposta sob medida.">
 <meta property="og:image" content="https://bourbonfilms.com.br/og-image.jpg">
 <meta property="og:type" content="website">
-<script>
-!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
-fbq('set','autoConfig',false,'880805848416367');fbq('init','880805848416367');fbq('track','PageView');
-</script>
+<script src="assets/js/consentimento.js?v=20261230a" defer></script>
 
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
@@ -215,7 +212,7 @@ input,textarea,select{border-radius:12px!important}
       Come&ccedil;ar briefing
     </button>
   </div>
-  <p style="font-size:12px;color:rgba(var(--fg),.62);margin-top:28px;line-height:1.6">Seus dados viajam criptografados e s&atilde;o usados s&oacute; pela Bourbon Films. O CPF &eacute; embaralhado no seu aparelho antes do envio: ningu&eacute;m consegue ler o n&uacute;mero, nem a Bourbon. <a href="privacidade.html" style="color:var(--acc)">Como protegemos seus dados</a></p>
+  <p style="font-size:12px;color:rgba(var(--fg),.62);margin-top:28px;line-height:1.6">Seus dados viajam criptografados e s&atilde;o usados s&oacute; pela Bourbon Films. O CPF &eacute; embaralhado no seu aparelho antes do envio: ningu&eacute;m consegue ler o n&uacute;mero, nem a Bourbon. <a href="privacidade.html" style="color:var(--acc)">Como protegemos seus dados</a> &middot; <button type="button" class="bf-ck-pref" data-bf-cookies style="text-decoration:underline">Prefer&ecirc;ncias de cookies</button></p>
 </div>
 
 <div id="form-area" style="display:none">
@@ -1371,6 +1368,7 @@ function submitBriefing(){
   fd.append('message',buildEmail());
   fd.append('botcheck','');
   try{fetch('https://api.web3forms.com/submit',{method:'POST',body:fd});}catch(e){}
+  if(window.bfConsent) window.bfConsent.medir('envio');
   document.getElementById('form-area').style.display='none';
   var rec=document.getElementById('receipt');rec.style.display='block';
   var rb=document.getElementById('rec-body');if(rb)rb.innerHTML=buildReceipt().replace('ICON_PLACEHOLDER',BOURBON_ICON_B64);
@@ -1412,5 +1410,6 @@ document.addEventListener('DOMContentLoaded',function(){
 });
 
 </script>
+<script>addEventListener('DOMContentLoaded',function(){var v=false;if(window.bfConsent) window.bfConsent.aoMudar(function(e){if(e.metricas&&!v){v=true;window.bfConsent.medir('view')}})});</script>
 </body>
 </html>

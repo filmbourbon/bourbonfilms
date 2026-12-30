@@ -20,11 +20,7 @@
 <link rel="icon" href="favicon.ico" sizes="any">
 <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="stylesheet" href="assets/css/site.css?v=20261109c">
-<script>
-!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
-fbq('init','880805848416367');fbq('track','PageView');
-</script>
+<link rel="stylesheet" href="assets/css/site.css?v=20261230a">
 <script type="speculationrules">{"prefetch":[{"where":{"href_matches":"/*"},"eagerness":"moderate"}]}</script>
 <style>
 /* Bourbon Central Bourbon: usa os tokens de site.css (preto Apple Pro, grafite, dourado discreto) */
@@ -469,6 +465,8 @@ body.cc{min-height:100svh;color:var(--text);-webkit-font-smoothing:antialiased}
 .in-funil{display:grid;gap:8px}
 .in-funil div{display:grid;grid-template-columns:1fr auto auto;gap:4px 10px;align-items:center;font-size:.875rem}
 .in-funil small{color:var(--text-3);min-width:48px;text-align:right}
+.in-funil+.cc-note{margin-top:12px}.in-tres .in-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}@media (max-width:600px){.in-tres .in-kpis{grid-template-columns:1fr}}
+.in-det{margin:26px 0 12px;font-size:1.0625rem}.in-tres .in-kpi b{font-size:2.25rem}
 .in-funil i{grid-column:1/-1;height:6px;border-radius:3px;background:var(--fill);position:relative;overflow:hidden}
 .in-funil i::after{content:"";position:absolute;inset:0 auto 0 0;width:var(--w);background:var(--gold);border-radius:3px}
 .in-met{display:grid;gap:8px;padding-left:18px;font-size:.875rem;color:var(--text-2)}
@@ -1174,7 +1172,7 @@ modulo({
     const ini = Date.now() - dias * 864e5;
     if (ev) {
       const views = ev.filter(e => e.t === 'view');
-      kpis.push(['Páginas vistas', NF.format(views.length), `Carregamentos de página em ${dias} dias. Medição própria, sem cookies.`]);
+      kpis.push(['Páginas vistas', NF.format(views.length), `Carregamentos de página em ${dias} dias. Medição própria, só de quem autorizou métricas.`]);
       kpis.push(['Abriram o configurador', NF.format(ev.filter(e => e.t === 'montar_abriu').length), 'Aberturas da página Monte seu projeto']);
       kpis.push(['Cliques no WhatsApp', NF.format(ev.filter(e => e.t === 'whatsapp').length), 'Cliques, não conversas iniciadas']);
     }
@@ -3252,7 +3250,7 @@ modulo({
 });
 
 /* ============ Inteligência comercial: tráfego, origem dos clientes e funil ============
-   Eventos próprios do site (sem cookies de terceiros, sem IP). Atribuição observada, não causalidade. */
+   Eventos próprios do site (só com consentimento para métricas, sem IP). Atribuição observada, não causalidade. */
 const CANAIS = { instagram: 'Instagram', google: 'Google orgânico', 'google-ads': 'Google Ads', email: 'E-mail', whatsapp: 'WhatsApp', facebook: 'Facebook', youtube: 'YouTube', indicacao: 'Indicação', direto: 'Acesso direto', parceiro: 'Links de parceiros', campanha: 'Outras campanhas', linkedin: 'LinkedIn', 'busca-outros': 'Outras buscas', 'site-externo': 'Outros sites', telefone: 'Telefone', evento: 'Evento', outro: 'Outro', desconhecida: 'Origem desconhecida' };
 const ORIGEM_MANUAL = { whatsapp: 'whatsapp', indicacao: 'indicacao', instagram: 'instagram', telefone: 'telefone', email: 'email', evento: 'evento', outro: 'outro' };
 const canalPedido = (p, modo) => p.atribuicao?.[modo]?.canal || ORIGEM_MANUAL[p.origem] || 'desconhecida';
@@ -3262,6 +3260,44 @@ async function eventosEntre(ini, fim) {
   const F = S.F, chave = `ev-${ini}-${fim}`; if (S.cache[chave]) return S.cache[chave];
   const sn = await F.getDocs(F.query(col('eventos'), F.where('em', '>=', F.Timestamp.fromMillis(ini)), F.where('em', '<', F.Timestamp.fromMillis(fim)), F.limit(20000)));
   return (S.cache[chave] = sn.docs.map(d => d.data()));
+}
+async function consentimentosEntre(ini, fim) {
+  const F = S.F, chave = `ck-${ini}-${fim}`; if (S.cache[chave]) return S.cache[chave];
+  const sn = await F.getDocs(F.query(col('consentimentos'), F.where('em', '>=', F.Timestamp.fromMillis(ini)), F.where('em', '<', F.Timestamp.fromMillis(fim)), F.limit(20000)));
+  return (S.cache[chave] = sn.docs.map(d => d.data()));
+}
+const NOME_PAG = { '/': 'Página inicial', '/index.html': 'Página inicial', '/publicidade.html': 'Publicidade', '/esportes.html': 'Esportes', '/institucional.html': 'Institucional', '/ativacoes-de-marca.html': 'Ativações de marca', '/bourbon-cultural.html': 'Bourbon Cultural', '/montar-projeto.html': 'Monte seu projeto', '/briefing.html': 'Briefing', '/diario.html': 'Diário de Produção', '/link.html': 'Links do Instagram', '/cabras-do-sol.html': 'Cabras do Sol', '/de-nada-em-nada-tudo.html': 'De Nada em Nada, Tudo', '/captador-de-recursos.html': 'Captador de recursos', '/trabalhe-conosco.html': 'Trabalhe conosco', '/cookies.html': 'Cookies', '/privacidade.html': 'Privacidade' };
+const nomePag = (p) => NOME_PAG[p] || p;
+const PAG_SERVICO = ['/publicidade.html', '/esportes.html', '/institucional.html', '/ativacoes-de-marca.html', '/bourbon-cultural.html'];
+/* leitura simples: quatro perguntas, cada número com a sua fonte */
+function resumoSimples({ ext, pedsP, linhas, nomeFilme, cons, comercial }) {
+  const vs = ext.filter(e => e.t === 'view'), sess = (l) => new Set(l.map(e => e.s).filter(Boolean));
+  const visitas = sess(vs).size, inter = sess(ext.filter(e => ['whatsapp', 'filme', 'montar_abriu', 'contato', 'identificacao', 'envio'].includes(e.t))).size;
+  const recebidos = pedsP.filter(p => p.status !== 'identificado').length, soContato = pedsP.length - recebidos;
+  const barras = (l, vazio) => { const top = l.slice(0, 5), max = Math.max(1, ...top.map(x => x[1])); return top.length ? `<div class="in-funil">${top.map(([n, v, o]) => `<div><span>${esc(n)}</span><b>${NF.format(v)}</b><small>${o || ''}</small><i style="--w:${Math.max(2, v / max * 100)}%"></i></div>`).join('')}</div>` : `<p class="cc-note">${vazio}</p>`; };
+  const cont = (l, k) => Object.entries(l.reduce((o, e) => { const c = k(e); if (c) (o[c] = o[c] || new Set()).add(e.s || Math.random()); return o; }, {})).map(([c, s]) => [c, s.size]).sort((a, b) => b[1] - a[1]);
+  const filmes = cont(ext.filter(e => e.t === 'filme'), e => e.x).map(([id, n]) => [nomeFilme(id), n]);
+  const servicos = cont(vs.filter(e => PAG_SERVICO.includes(e.p)), e => nomePag(e.p));
+  /* resultado por página: visitas que passaram por ela e, na mesma visita, clicaram no WhatsApp ou enviaram pedido */
+  const agiu = sess(ext.filter(e => e.t === 'whatsapp' || e.t === 'envio')), porPag = {};
+  vs.forEach(e => { if (!e.s) return; const n = nomePag(e.p); (porPag[n] = porPag[n] || new Set()).add(e.s); });
+  const pags = Object.entries(porPag).map(([n, s]) => { const a = [...s].filter(x => agiu.has(x)).length; return [n, a, `${pct(a, s.size)} de ${NF.format(s.size)}`]; }).filter(x => x[1]).sort((a, b) => b[1] - a[1]);
+  const total = cons ? cons.length : 0, n = (a) => cons.filter(c => c.acao === a).length;
+  return `<section class="cc-panel in-tres"><h3>Em uma linha</h3><div class="in-kpis">
+      <div class="in-kpi"><span>1. Visitaram</span><b>${NF.format(visitas)}</b><small>visitas medidas</small></div>
+      <div class="in-kpi"><span>2. Interagiram</span><b>${NF.format(inter)}</b><small>assistiram, clicaram no WhatsApp ou abriram o briefing</small></div>
+      <div class="in-kpi"><span>3. Viraram contato</span><b>${comercial ? NF.format(recebidos) : '·'}</b><small>${comercial ? `pedidos recebidos${soContato ? `, mais ${NF.format(soContato)} que deixaram contato sem enviar` : ''}` : 'sem permissão para ver pedidos'}</small></div></div>
+      <p class="cc-note">Clique no WhatsApp é interação: não prova que a conversa começou. Contato é só o que chegou de verdade em Pedidos, incluindo os cadastrados à mão. Os contatos incluem quem recusou métricas, então podem passar das visitas medidas.</p></section>
+    <div class="cc-cols cc-split">
+      <section class="cc-panel"><h3>Como as pessoas encontram a Bourbon</h3>${barras(linhas.filter(l => l[1].sessoes).map(([c, l]) => [nomeCanal(c), l.sessoes]).sort((a, b) => b[1] - a[1]), 'Sem visitas medidas no período.')}</section>
+      <section class="cc-panel"><h3>Que canais trazem pedidos</h3>${comercial ? barras(linhas.filter(l => l[1].orc).map(([c, l]) => [nomeCanal(c), l.orc]).sort((a, b) => b[1] - a[1]), 'Nenhum pedido no período.') : '<p class="cc-note">Sem permissão para ver pedidos.</p>'}</section>
+    </div>
+    <div class="cc-cols cc-split">
+      <section class="cc-panel"><h3>Que trabalhos despertam interesse</h3>${barras(filmes, 'Nenhum filme iniciado no período.')}<p class="cc-note">Visitas que iniciaram o filme.</p>${servicos.length ? `<h3 style="margin-top:18px">Serviços mais procurados</h3>${barras(servicos, '')}` : ''}</section>
+      <section class="cc-panel"><h3>Que páginas dão mais resultado</h3>${barras(pags, 'Nenhuma visita medida clicou no WhatsApp ou enviou pedido no período.')}<p class="cc-note">Visitas que passaram pela página e, na mesma visita, clicaram no WhatsApp ou enviaram um pedido.</p></section>
+    </div>
+    <section class="cc-panel"><h3>Escolhas de cookies</h3>${cons == null ? '<p class="cc-note">Registro ainda não disponível: as regras do Firestore precisam ser publicadas.</p>' : total ? `${barras([['Aceitaram tudo', n('todos'), pct(n('todos'), total)], ['Só necessários', n('necessarios'), pct(n('necessarios'), total)], ['Personalizaram', n('personalizado'), pct(n('personalizado'), total)]], '')}<p class="cc-note">${pct(cons.filter(c => c.metricas).length, total)} das escolhas liberaram métricas. Só essas visitas aparecem nos números acima.</p>` : '<p class="cc-note">Nenhuma escolha registrada no período.</p>'}</section>
+    <h3 class="in-det">Detalhes</h3>`;
 }
 function barrasDia(serie, alt = 120) {
   const max = Math.max(1, ...serie.map(s => s.v)), w = 100 / Math.max(1, serie.length);
@@ -3284,6 +3320,7 @@ modulo({
       try { [evs, evsAnt] = await Promise.all([eventosEntre(ini, fim), eventosEntre(iniAnt, ini)]); } catch (e) { $('#in-c').innerHTML = `<div class="cc-empty"><b>Não foi possível ler os eventos.</b>${esc(erroTxt(e))}</div>`; return; }
       if (pode('crm')) { [peds, props] = await Promise.all([listar('pedidos').catch(() => []), listar('propostas').catch(() => [])]); }
       trab = await listar('trabalhos').catch(() => []);
+      const cons = await consentimentosEntre(ini, fim).catch(() => null);
       const internos = evs.filter(e => e.i), ext = comInterno ? evs : evs.filter(e => !e.i), extAnt = comInterno ? evsAnt : evsAnt.filter(e => !e.i);
       const resumo = (l) => { const ses = new Set(l.map(e => e.s).filter(Boolean)); return { views: l.filter(e => e.t === 'view').length, sessoes: ses.size || l.filter(e => e.t === 'view').length, novos: l.filter(e => e.v).length, iniciados: new Set(l.filter(e => e.t === 'montar_abriu').map(e => e.s || Math.random())).size, ident: l.filter(e => e.t === 'identificacao').length, envios: l.filter(e => e.t === 'envio').length, wpp: l.filter(e => e.t === 'whatsapp').length }; };
       const R = resumo(ext), RA = resumo(extAnt);
@@ -3315,7 +3352,7 @@ modulo({
       const etapas = {}; ext.filter(e => e.t === 'etapa').forEach(e => { etapas[e.x] = etapas[e.x] || new Set(); etapas[e.x].add(e.s || Math.random()); });
       const funil = [['Abriram o configurador', R.iniciados], ['Se identificaram', R.ident], ...[2, 3, 4, 5, 6].map(n => [n === 6 ? 'Chegaram à revisão' : `Chegaram à etapa ${n - 1} de 4`, etapas[n]?.size || 0]), ['Enviaram o briefing', R.envios]];
       const comercial = pode('crm');
-      $('#in-c').innerHTML = `
+      $('#in-c').innerHTML = `${resumoSimples({ ext, pedsP, linhas, nomeFilme, cons, comercial })}
         <div class="in-kpis">${kpi('Visualizações de página', R.views, RA.views)}${kpi('Sessões', R.sessoes, RA.sessoes)}${kpi('Visitantes estimados', R.novos, RA.novos, 'Navegadores vistos pela primeira vez. Estimativa.')}${kpi('Briefings iniciados', R.iniciados, RA.iniciados)}${kpi('Orçamentos solicitados', R.envios, RA.envios)}${comercial ? kpi('Propostas enviadas', propsP.length) + kpi('Projetos aprovados', aprov.length) + kpi('Receita contratada', receita ? BRL.format(receita) : '·', null, 'Soma das propostas aceitas com valor registrado.') : ''}</div>
         <p class="in-int">${comInterno ? 'Incluindo' : 'Excluído das métricas'}: <b>${NF.format(new Set(internos.map(e => e.s)).size)} sessões internas</b> (${NF.format(internos.length)} eventos de teste e da equipe).</p>
         <section class="cc-panel"><h3>Sessões por dia</h3>${barrasDia(serie)}<div class="in-eixo"><span>${esc(serie[0]?.r || '')}</span><span>${esc(serie[serie.length - 1]?.r || '')}</span></div></section>
@@ -3335,7 +3372,7 @@ modulo({
         <section class="cc-panel"><h3>Gerador de links com UTM</h3><div class="cc-form in-utm"><div class="cc-f2"><div class="cc-field"><label for="u-url">Página</label><select id="u-url"><option>https://bourbonfilms.com.br/</option><option>https://bourbonfilms.com.br/montar-projeto.html</option><option>https://bourbonfilms.com.br/diario.html</option></select></div><div class="cc-field"><label for="u-s">Origem (utm_source)</label><select id="u-s"><option>instagram</option><option>whatsapp</option><option>email</option><option>facebook</option><option>youtube</option><option>google</option><option>parceiro</option></select></div></div>
           <div class="cc-f2"><div class="cc-field"><label for="u-m">Meio (utm_medium)</label><input id="u-m" value="social"></div><div class="cc-field"><label for="u-c">Campanha (utm_campaign)</label><input id="u-c" placeholder="portfolio_2026"></div></div>
           <div class="cc-field"><label for="u-o">Link pronto</label><input id="u-o" readonly></div><div class="cc-actions"><button type="button" class="btn btn--ghost" id="u-cp">Copiar link</button></div></div></section>
-        <section class="cc-panel"><h3>Metodologia e limites</h3><ul class="in-met"><li><b>Visualização</b>: cada página carregada. <b>Sessão</b>: visitas na mesma aba até ela ser fechada. <b>Visitantes estimados</b>: navegadores vistos pela primeira vez; limpeza de dados, aba anônima e outro aparelho contam de novo.</li><li><b>Primeira origem</b> é guardada no navegador por até 12 meses e nunca é substituída por um novo UTM. <b>Última origem</b> é o canal mais recente que não foi acesso direto.</li><li><b>Tráfego interno</b>: aparelhos que entraram na Central Bourbon ou abriram o site com <code>?modo=dev</code> ficam marcados e saem das métricas. <code>?modo=publico</code> desfaz.</li><li><b>IP</b>: o site não registra IP. GitHub Pages não oferece filtro por IP; para isso seria preciso passar o domínio pelo Cloudflare (gratuito) e configurar o filtro lá.</li><li>Bloqueadores, navegação privada e "Não rastrear" reduzem os números. Nada aqui identifica pessoas.</li></ul>
+        <section class="cc-panel"><h3>Metodologia e limites</h3><ul class="in-met"><li><b>Visualização</b>: cada página carregada. <b>Sessão</b>: visitas na mesma aba até ela ser fechada. <b>Visitantes estimados</b>: navegadores vistos pela primeira vez; limpeza de dados, aba anônima e outro aparelho contam de novo.</li><li><b>Primeira origem</b> é guardada no navegador por até 12 meses e nunca é substituída por um novo UTM. <b>Última origem</b> é o canal mais recente que não foi acesso direto.</li><li><b>Tráfego interno</b>: aparelhos que entraram na Central Bourbon ou abriram o site com <code>?modo=dev</code> ficam marcados e saem das métricas. <code>?modo=publico</code> desfaz.</li><li><b>IP</b>: o site não registra IP. GitHub Pages não oferece filtro por IP; para isso seria preciso passar o domínio pelo Cloudflare (gratuito) e configurar o filtro lá.</li><li><b>Consentimento</b>: desde 30/12/2026 só conta quem autoriza métricas no aviso de cookies. Por isso os números caem em relação aos meses anteriores, sem que o público tenha diminuído. Compare períodos com esse cuidado.</li><li>Bloqueadores e navegação privada também reduzem os números. Nada aqui identifica pessoas.</li></ul>
           ${S.papel === 'owner' ? '<div class="cc-actions"><button type="button" class="btn btn--ghost" id="in-ret" style="white-space:normal;height:auto;min-height:44px;text-align:left">Consolidar e apagar eventos com mais de 13 meses</button></div>' : ''}</section>`;
       const utm = () => { const u = new URL($('#u-url').value); u.searchParams.set('utm_source', $('#u-s').value); if ($('#u-m').value.trim()) u.searchParams.set('utm_medium', slugar($('#u-m').value)); if ($('#u-c').value.trim()) u.searchParams.set('utm_campaign', slugar($('#u-c').value).replace(/-/g, '_')); $('#u-o').value = u.toString(); };
       ['#u-url', '#u-s', '#u-m', '#u-c'].forEach(s => $(s).oninput = utm); utm();
@@ -3360,6 +3397,9 @@ async function consolidarEventos() {
   if (!(await confirmar({ titulo: 'Consolidar eventos antigos?', texto: `Eventos anteriores a ${dia(corte.getTime())} viram totais mensais (visitas, sessões, canais, páginas) e os registros individuais são apagados. Os totais continuam nos relatórios de longo prazo.`, ok: 'Consolidar', perigo: true }))) return;
   try {
     const sn = await S.F.getDocs(S.F.query(col('eventos'), S.F.where('em', '<', S.F.Timestamp.fromDate(corte)), S.F.limit(5000)));
+    const c24 = new Date(); c24.setMonth(c24.getMonth() - 24);
+    const velhasCk = await S.F.getDocs(S.F.query(col('consentimentos'), S.F.where('em', '<', S.F.Timestamp.fromDate(c24)), S.F.limit(5000))).catch(() => null);
+    if (velhasCk) for (let i = 0; i < velhasCk.docs.length; i += 400) { const l = S.F.writeBatch(S.db); velhasCk.docs.slice(i, i + 400).forEach(d => l.delete(d.ref)); await l.commit(); }
     if (!sn.size) return toast('Nada com mais de 13 meses.');
     const meses = {};
     sn.docs.forEach(d => { const e = d.data(), k = String(e.dia || '').slice(0, 7) || 'sem-data', m = meses[k] = meses[k] || { views: 0, sessoes: new Set(), internos: 0, canais: {}, paginas: {}, envios: 0 };
@@ -4272,18 +4312,34 @@ modulo({
     let fbOk = false; try { await S.F.getDoc(docRef('site', 'config')); fbOk = true; } catch {}
     add('Firebase (login e banco)', fbOk ? 'Conectado' : 'Erro', fbOk ? 'ok' : 'bad', 'Login com Google, banco de dados e regras de segurança. Plano gratuito Spark.', 'Gratuito até 50 mil leituras e 20 mil gravações por dia. Sem cartão.', 'https://console.firebase.google.com/project/bourbon-films/overview');
     let ev24 = null; if (pode('analytics')) { try { ev24 = (await eventosDesde(1)).length; } catch {} }
-    add('Medição própria do site', ev24 == null ? 'Sem permissão para ver' : ev24 ? 'Recebendo dados' : 'Sem eventos hoje', ev24 ? 'ok' : 'warn', `Páginas vistas, cliques e etapas do configurador, sem cookies. ${ev24 != null ? ev24 + ' eventos hoje.' : ''}`, 'Gratuito (usa a cota do Firebase).');
+    add('Medição própria do site', ev24 == null ? 'Sem permissão para ver' : ev24 ? 'Recebendo dados' : 'Sem eventos hoje', ev24 ? 'ok' : 'warn', `Páginas vistas, cliques e etapas do configurador, só de quem autoriza métricas. ${ev24 != null ? ev24 + ' eventos hoje.' : ''}`, 'Gratuito (usa a cota do Firebase).');
     let yt = 'Não testado', ytT = 'mute';
     try { const r = await fetch('https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent('https://www.youtube.com/watch?v=yvoVBEW2fTc')); yt = r.ok ? 'Respondendo' : 'Erro ' + r.status; ytT = r.ok ? 'ok' : 'warn'; } catch { yt = 'Bloqueado pelo navegador'; ytT = 'warn'; }
     add('YouTube (dados dos vídeos)', yt, ytT, 'Busca título e capa ao colar um link em Trabalhos. Se falhar, você preenche à mão.', 'Gratuito, sem chave.');
     add('Web3Forms (aviso por e-mail)', 'Configurado', 'ok', 'Cada pedido do site também chega por e-mail, mesmo se o banco falhar.', 'Gratuito até 250 envios por mês.', 'https://web3forms.com');
-    add('Meta Pixel', 'Ativo no site', 'ok', 'ID 880805848416367. Mede visitas e resultado de anúncios no Gerenciador de Eventos da Meta.', 'Gratuito.', 'https://business.facebook.com/events_manager2');
+let med = {}; try { const m = await S.F.getDoc(docRef('site', 'medicao')); if (m.exists()) med = m.data(); } catch {}
+    const pxOn = med.pixelAtivo !== false;
+    add('Meta Pixel', pxOn ? 'Só com consentimento' : 'Desligado', pxOn ? 'ok' : 'mute', 'ID 880805848416367. Carrega apenas para quem autoriza marketing. Mede visita, clique de contato e pedido enviado, e serve para remarketing.', 'Gratuito.', 'https://business.facebook.com/events_manager2');
+    add('Google Analytics 4', med.ga4 ? 'Só com consentimento' : 'Não conectado', med.ga4 ? 'ok' : 'mute', med.ga4 ? `ID ${med.ga4}. Carrega apenas para quem autoriza métricas.` : 'Pronto para ligar. Crie a propriedade no Google Analytics e cole o ID abaixo.', 'Gratuito.', 'https://analytics.google.com/');
+    add('Google Ads', med.ads ? 'Só com consentimento' : 'Não conectado', med.ads ? 'ok' : 'mute', med.ads ? `ID ${med.ads}. Carrega apenas para quem autoriza marketing.` : 'Pronto para quando houver campanha. Nada é carregado até você colar o ID.', 'Gratuito. Os anúncios são pagos ao Google.', 'https://ads.google.com/');
     add('Google Search Console', 'Painel externo', 'info', 'Cliques e buscas no Google. Trazer os números para cá exige autorização OAuth e um servidor para guardar o acesso.', 'Gratuito. Servidor: Cloud Functions exige o plano Blaze (com cartão).', 'https://search.google.com/search-console');
     add('Avaliações do Google', 'Não conectado', 'mute', 'A Google Business Profile API exige pedido de acesso aprovado pelo Google e servidor. Hoje: cadastro manual em Depoimentos, com link de origem.', 'API gratuita após aprovação. Servidor: plano Blaze.', 'https://developers.google.com/my-business/content/basic-setup');
     add('Instagram', 'Não conectado', 'mute', 'A API oficial exige app aprovado na Meta, conta profissional e token guardado em servidor. Hoje: curadoria manual em Instagram.', 'API gratuita. Servidor: plano Blaze.', 'https://developers.facebook.com/docs/instagram-platform');
     add('Cloudflare Web Analytics', 'Não ativado', 'mute', 'Opcional: contagem de visitantes sem cookies. Exige criar conta e colar um código no site. Os números ficam no painel da Cloudflare.', 'Gratuito.', 'https://www.cloudflare.com/web-analytics/');
     v.innerHTML = `<div class="cc-head"><div><h2>Integrações</h2><p>Estado real de cada serviço, testado agora. Nada pago foi ativado.</p></div></div>
-      <div class="cc-cols">${cards.map(c => `<section class="cc-panel"><h3>${esc(c.nome)} ${pill(c.estado, c.tom)}</h3><p class="cc-note">${esc(c.txt)}</p><p class="cc-note" style="margin-top:6px"><b>Custo:</b> ${esc(c.custo)}</p>${c.link ? `<p style="margin-top:10px"><a class="link-arrow" href="${attr(c.link)}" target="_blank" rel="noopener">Abrir</a></p>` : ''}</section>`).join('')}</div>`;
+      <div class="cc-cols">${cards.map(c => `<section class="cc-panel"><h3>${esc(c.nome)} ${pill(c.estado, c.tom)}</h3><p class="cc-note">${esc(c.txt)}</p><p class="cc-note" style="margin-top:6px"><b>Custo:</b> ${esc(c.custo)}</p>${c.link ? `<p style="margin-top:10px"><a class="link-arrow" href="${attr(c.link)}" target="_blank" rel="noopener">Abrir</a></p>` : ''}</section>`).join('')}</div>
+      ${edita('config') ? `<section class="cc-panel" style="margin-top:14px"><h3>Ligar ferramentas de medição</h3><p class="cc-note" style="margin-bottom:12px">Deixe vazio para manter desligado. Tudo continua dependendo do consentimento de cada visitante. Ao ligar uma ferramenta nova, o aviso volta a aparecer para quem já tinha escolhido, e ela entra sozinha na página de cookies.</p>
+        <div class="cc-form"><div class="cc-f2"><div class="cc-field"><label for="md-ga">Google Analytics 4 (ID da métrica)</label><input id="md-ga" autocomplete="off" spellcheck="false" placeholder="G-XXXXXXXXXX…" value="${attr(med.ga4 || '')}"></div><div class="cc-field"><label for="md-ads">Google Ads (ID da tag)</label><input id="md-ads" autocomplete="off" spellcheck="false" placeholder="AW-000000000…" value="${attr(med.ads || '')}"></div></div>
+        <div class="cc-field"><label for="md-rot">Google Ads, rótulo da conversão "pedido enviado"</label><input id="md-rot" autocomplete="off" spellcheck="false" value="${attr(med.adsRotulo || '')}"></div>
+        <label class="cc-check"><input type="checkbox" id="md-px" ${pxOn ? 'checked' : ''}>Usar o Meta Pixel com quem autorizar marketing</label>
+        <p class="cc-note" id="md-e" role="alert"></p><div class="cc-actions"><button type="button" class="btn btn--primary" id="md-ok">Salvar</button></div></div></section>` : ''}`;
+    if ($('#md-ok')) $('#md-ok').onclick = async () => {
+      const ga4 = $('#md-ga').value.trim().toUpperCase(), ads = $('#md-ads').value.trim().toUpperCase(), adsRotulo = $('#md-rot').value.trim(), e = $('#md-e'); e.textContent = '';
+      if (ga4 && !/^G-[A-Z0-9]{6,14}$/.test(ga4)) { e.textContent = 'O ID do Analytics começa com G- e fica em Administrador, Fluxos de dados.'; return $('#md-ga').focus(); }
+      if (ads && !/^AW-\d{8,13}$/.test(ads)) { e.textContent = 'O ID do Google Ads começa com AW- e tem só números depois.'; return $('#md-ads').focus(); }
+      if (adsRotulo && !/^[\w-]{6,40}$/.test(adsRotulo)) { e.textContent = 'O rótulo tem só letras, números, hífen e sublinhado.'; return $('#md-rot').focus(); }
+      try { await salvarDoc('site', 'medicao', { ga4, ads, adsRotulo, pixelAtivo: $('#md-px').checked }, 'alterou ferramentas de medição', 'Medição'); toast('Salvo. Vale para as próximas visitas.'); navegar(); } catch (x) { falha(x); }
+    };
   }
 });
 
