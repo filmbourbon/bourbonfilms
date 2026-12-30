@@ -413,7 +413,7 @@ function bfCmsAplicar(doc, pagina, textos, layout) {
   });
 
 
-  /* ---------- medição própria (sem cookies, sem dados pessoais) e conteúdo vivo da Central Bourbon ---------- */
+  /* ---------- medição própria (só com consentimento para métricas, sem dados pessoais) e conteúdo vivo da Central Bourbon ---------- */
   var SCRIPT_URL=(document.currentScript&&document.currentScript.src)||location.href;
   var FBV='https://www.gstatic.com/firebasejs/10.14.1/';
   var fbp=null;
@@ -446,7 +446,10 @@ function bfCmsAplicar(doc, pagina, textos, layout) {
     return 'site-externo';
   }
   var sessao=null,canalSessao='direto',novoVisitante=false;
-  (function(){
+  var podeMedir=function(){return !!(window.bfConsent&&window.bfConsent.tem('metricas'))};
+  /* nada disto é lido nem gravado antes do consentimento para métricas */
+  function abrirSessao(){
+    if(sessao) return;
     try{sessao=sessionStorage.getItem('bf-s');canalSessao=sessionStorage.getItem('bf-sc')||'direto'}catch(e){}
     if(sessao) return;
     var a='abcdefghjkmnpqrstuvwxyz23456789',r=crypto.getRandomValues(new Uint8Array(10));sessao='';r.forEach(function(b){sessao+=a[b%a.length]});
@@ -455,14 +458,15 @@ function bfCmsAplicar(doc, pagina, textos, layout) {
     canalSessao=t.c;
     try{sessionStorage.setItem('bf-s',sessao);sessionStorage.setItem('bf-sc',t.c)}catch(e){}
     try{novoVisitante=!localStorage.getItem('bf-v');if(novoVisitante)localStorage.setItem('bf-v','1')}catch(e){}
-    if(interno||navigator.doNotTrack==='1'||window.doNotTrack==='1') return;
+    if(interno) return;
     var o=lerLS(ORIG_K)||{};
     if(o.primeira&&Date.now()-o.primeira.em>RET_DIAS*864e5) o={};
     if(!o.primeira) o.primeira=t;
     if(t.c!=='direto'||!o.ultima) o.ultima=t;
     gravarLS(ORIG_K,o);
-  })();
+  }
   window.bfOrigem=function(){
+    if(!podeMedir()) return null;
     var o=lerLS(ORIG_K);if(!o||!o.primeira) return null;
     var limpa=function(t){return t?{canal:t.c,fonte:t.f||'',meio:t.m||'',campanha:t.cp||'',conteudo:t.ct||'',termo:t.tm||'',indicacao:t.ref||'',entrada:t.lp||'',em:new Date(t.em).toISOString().slice(0,10)}:null};
     return {primeira:limpa(o.primeira),ultima:limpa(o.ultima||o.primeira)};
@@ -486,22 +490,29 @@ function bfCmsAplicar(doc, pagina, textos, layout) {
       .then(function(r){var x=r[0].exists()?r[0].data():null,l=r[1].exists()?r[1].data():null;try{sessionStorage.setItem(CMS_K,JSON.stringify({t:Date.now(),x:x,l:l}))}catch(e){}bfCmsAplicar(document,PAGINA,x,l)}).catch(function(){});
   }
 
-  var privado=!!document.body.dataset.portal||navigator.doNotTrack==='1'||window.doNotTrack==='1';
+  var privado=!!document.body.dataset.portal;
   var fila=[];
   window.bfTrack=function(t,x){
     if(privado) return;
+    if(window.bfConsent) window.bfConsent.evento(t,x);
+    if(!podeMedir()) return;
+    abrirSessao();
     var d=new Date(),p=function(n){return String(n).padStart(2,'0')};
     var r='direto';try{if(document.referrer){var h=new URL(document.referrer).hostname;r=h===location.hostname?'interno':h.replace(/^www\./,'')}}catch(e){}
     fila.push({t:t,p:location.pathname.slice(0,80)||'/',r:r.slice(0,80),dv:innerWidth<768?'m':'d',dia:d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate()),x:String(x||'').slice(0,60),c:String(canalSessao||'direto').slice(0,20),s:String(sessao||'').slice(0,12),i:!!interno,v:t==='view'&&novoVisitante});if(t==='view')novoVisitante=false;
     clearTimeout(window.__bfT);window.__bfT=setTimeout(enviarFila,800);
   };
   function enviarFila(){
-    var lote=fila.splice(0);if(!lote.length) return;
+    var lote=fila.splice(0);if(!lote.length||!podeMedir()) return;
     fb().then(function(o){lote.forEach(function(ev){ev.em=o.f.serverTimestamp();o.f.addDoc(o.f.collection(o.db,'eventos'),ev).catch(function(){})})}).catch(function(){});
   }
   if(!privado){
-    var ver=function(){window.bfTrack('view')};
-    if('requestIdleCallback' in window) requestIdleCallback(ver,{timeout:4000}); else setTimeout(ver,1500);
+    var visto=false,ver=function(){if(visto||!podeMedir()) return;visto=true;window.bfTrack('view')};
+    if(window.bfConsent) window.bfConsent.aoMudar(function(e){
+      if(!e.metricas){sessao=null;canalSessao='direto';novoVisitante=false;fila.length=0;return}
+      abrirSessao();
+      if('requestIdleCallback' in window) requestIdleCallback(ver,{timeout:4000}); else setTimeout(ver,1500);
+    });
     document.addEventListener('click',function(ev){
       var a=ev.target.closest&&ev.target.closest('a[href]');if(!a) return;
       if(/wa\.me|whatsapp/.test(a.href)) window.bfTrack('whatsapp');
