@@ -771,3 +771,11 @@ a,button,input,select,textarea,label{touch-action:manipulation}
 @media (min-width:900px){.dp-fig{margin:2.4em -12%}}
 
 .dp-corpo ul,.dp-corpo ol,.dp-corpo h2,.dp-corpo h3,.dp-corpo blockquote{clear:both}
+
+/* política de cookies: lista legível no celular, sem tabela larga */
+.ck-l{list-style:none;margin:18px 0 0;padding:0;border-top:1px solid var(--line)}
+.ck-l li{display:grid;gap:4px;padding:14px 0;border-bottom:1px solid var(--line);margin:0}
+.ck-l li[hidden]{display:none}
+.ck-l b{color:var(--text);font-weight:600}
+.ck-l span{color:var(--text-2)}
+.ck-l small{color:var(--text-3);font-size:.875rem}
