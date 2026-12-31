@@ -3261,6 +3261,39 @@ async function eventosEntre(ini, fim) {
   const sn = await F.getDocs(F.query(col('eventos'), F.where('em', '>=', F.Timestamp.fromMillis(ini)), F.where('em', '<', F.Timestamp.fromMillis(fim)), F.limit(20000)));
   return (S.cache[chave] = sn.docs.map(d => d.data()));
 }
+/* contagem anônima: totais por dia, sem registro por pessoa. Inclui quem recusou cookies ou ainda não escolheu */
+const diaNum = (ms) => { const d = new Date(ms); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); };
+async function audienciaEntre(ini, fim) {
+  const F = S.F, a = diaNum(ini), b = diaNum(fim), chave = `au-${a}-${b}`; if (S.cache[chave]) return S.cache[chave];
+  const sn = await F.getDocs(F.query(col('audiencia'), F.where('dia', '>=', a), F.where('dia', '<', b), F.limit(20000)));
+  const r = { tot: {}, pg: {}, or: {}, cp: {}, rg: {}, dv: {}, desde: 0 };
+  sn.docs.forEach(x => { const e = x.data(); if (!r[e.d] || typeof e.d !== 'string') return; r[e.d][e.k] = (r[e.d][e.k] || 0) + (Number(e.n) || 0); if (!r.desde || e.dia < r.desde) r.desde = e.dia; });
+  return (S.cache[chave] = r);
+}
+const REGIAO = { 'pb-ce-rn-pi-ma': 'PB, CE, RN, PI e MA', pe: 'Pernambuco', 'al-se': 'Alagoas e Sergipe', ba: 'Bahia', 'sul-sudeste-go-df': 'Sul, Sudeste, GO e DF', 'pa-ap': 'Pará e Amapá', to: 'Tocantins', 'am-rr-ro-ac': 'AM, RR, RO e AC', 'mt-ms': 'Mato Grosso e MS', 'exterior-americas': 'Exterior, Américas', 'exterior-europa': 'Exterior, Europa', 'exterior-outros': 'Exterior, outros', desconhecida: 'Não informada' };
+const APARELHO = { celular: 'Celular', tablet: 'Tablet', computador: 'Computador' };
+const nomeAud = (k) => k === 'inicio' ? 'Página inicial' : k === 'pagina-inexistente' ? 'Endereço que não existe' : nomePag('/' + k + '.html').replace(/^\/(.*)\.html$/, '$1');
+function painelAudiencia(A, ant) {
+  if (!A) return '<section class="cc-panel"><h3>Todo o público</h3><p class="cc-note">Contagem ainda não disponível: as regras do Firestore precisam ser publicadas.</p></section>';
+  const v = A.tot.visitas || 0, p = A.tot.paginas || 0, va = ant?.tot.visitas || 0;
+  const barras = (o, nome, vazio, max = 6) => { const l = Object.entries(o).sort((a, b) => b[1] - a[1]), t = l.reduce((s, x) => s + x[1], 0), m = Math.max(1, ...l.map(x => x[1])); return l.length ? `<div class="in-funil">${l.slice(0, max).map(([k, n]) => `<div><span>${esc(nome(k))}</span><b>${NF.format(n)}</b><small>${pct(n, t)}</small><i style="--w:${Math.max(2, n / m * 100)}%"></i></div>`).join('')}</div>` : `<p class="cc-note">${vazio}</p>`; };
+  const d = String(A.desde || '');
+  return `<section class="cc-panel in-tres" id="in-aud"><h3>Todo o público, sem cookies</h3><div class="in-kpis">
+      <div class="in-kpi"><span>Visitas</span><b>${NF.format(v)}</b><small>${va ? `${v >= va ? '+' : ''}${Math.round((v - va) / va * 100)}% sobre o período anterior` : 'chegadas ao site'}</small></div>
+      <div class="in-kpi"><span>Páginas vistas</span><b>${NF.format(p)}</b><small>de todos os visitantes</small></div>
+      <div class="in-kpi"><span>Páginas por visita</span><b>${v ? (p / v).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) : '·'}</b><small>média</small></div></div>
+      <p class="cc-note">Conta todo mundo em totais, mesmo quem recusou cookies. É visita, e não pessoa: quem volta três vezes conta três.${d ? ` Primeiro dia com contagem no período: ${d.slice(6)}/${d.slice(4, 6)}/${d.slice(0, 4)}.` : ' Ainda sem visitas no período.'}</p></section>
+    <div class="cc-cols cc-split">
+      <section class="cc-panel"><h3>De onde chegam</h3>${barras(A.or, nomeCanal, 'Sem visitas no período.')}</section>
+      <section class="cc-panel"><h3>Páginas mais vistas</h3>${barras(A.pg, nomeAud, 'Sem visitas no período.')}</section>
+    </div>
+    <div class="cc-cols cc-split">
+      <section class="cc-panel"><h3>Região aproximada</h3>${barras(A.rg, k => REGIAO[k] || k, 'Sem visitas no período.')}<p class="cc-note">Pelo fuso horário do aparelho. Computadores costumam aparecer como Sul e Sudeste mesmo estando em outro estado.</p></section>
+      <section class="cc-panel"><h3>Aparelhos</h3>${barras(A.dv, k => APARELHO[k] || k, 'Sem visitas no período.')}<h3 style="margin-top:18px">Campanhas</h3>${barras(A.cp, k => k, 'Nenhuma visita por link de campanha no período.')}</section>
+    </div>
+    <h3 class="in-det">Quem autorizou métricas</h3>
+    <p class="cc-note" style="margin:-4px 0 12px">Parte do público acima, com mais detalhe. Não some os dois blocos.</p>`;
+}
 async function consentimentosEntre(ini, fim) {
   const F = S.F, chave = `ck-${ini}-${fim}`; if (S.cache[chave]) return S.cache[chave];
   const sn = await F.getDocs(F.query(col('consentimentos'), F.where('em', '>=', F.Timestamp.fromMillis(ini)), F.where('em', '<', F.Timestamp.fromMillis(fim)), F.limit(20000)));
@@ -3296,7 +3329,7 @@ function resumoSimples({ ext, pedsP, linhas, nomeFilme, cons, comercial }) {
       <section class="cc-panel"><h3>Que trabalhos despertam interesse</h3>${barras(filmes, 'Nenhum filme iniciado no período.')}<p class="cc-note">Visitas que iniciaram o filme.</p>${servicos.length ? `<h3 style="margin-top:18px">Serviços mais procurados</h3>${barras(servicos, '')}` : ''}</section>
       <section class="cc-panel"><h3>Que páginas dão mais resultado</h3>${barras(pags, 'Nenhuma visita medida clicou no WhatsApp ou enviou pedido no período.')}<p class="cc-note">Visitas que passaram pela página e, na mesma visita, clicaram no WhatsApp ou enviaram um pedido.</p></section>
     </div>
-    <section class="cc-panel"><h3>Escolhas de cookies</h3>${cons == null ? '<p class="cc-note">Registro ainda não disponível: as regras do Firestore precisam ser publicadas.</p>' : total ? `${barras([['Aceitaram tudo', n('todos'), pct(n('todos'), total)], ['Só necessários', n('necessarios'), pct(n('necessarios'), total)], ['Personalizaram', n('personalizado'), pct(n('personalizado'), total)]], '')}<p class="cc-note">${pct(cons.filter(c => c.metricas).length, total)} das escolhas liberaram métricas. Só essas visitas aparecem nos números acima.</p>` : '<p class="cc-note">Nenhuma escolha registrada no período.</p>'}</section>
+    <section class="cc-panel"><h3>Escolhas de cookies</h3>${cons == null ? '<p class="cc-note">Registro ainda não disponível: as regras do Firestore precisam ser publicadas.</p>' : total ? `${barras([['Aceitaram tudo', n('todos'), pct(n('todos'), total)], ['Só necessários', n('necessarios'), pct(n('necessarios'), total)], ['Personalizaram', n('personalizado'), pct(n('personalizado'), total)]], '')}<p class="cc-note">${pct(cons.filter(c => c.metricas).length, total)} das escolhas liberaram métricas. Só essas visitas aparecem no bloco de quem autorizou.</p>` : '<p class="cc-note">Nenhuma escolha registrada no período.</p>'}</section>
     <h3 class="in-det">Detalhes</h3>`;
 }
 function barrasDia(serie, alt = 120) {
@@ -3321,6 +3354,7 @@ modulo({
       if (pode('crm')) { [peds, props] = await Promise.all([listar('pedidos').catch(() => []), listar('propostas').catch(() => [])]); }
       trab = await listar('trabalhos').catch(() => []);
       const cons = await consentimentosEntre(ini, fim).catch(() => null);
+      const [aud, audAnt] = await Promise.all([audienciaEntre(ini, fim).catch(() => null), audienciaEntre(iniAnt, ini).catch(() => null)]);
       const internos = evs.filter(e => e.i), ext = comInterno ? evs : evs.filter(e => !e.i), extAnt = comInterno ? evsAnt : evsAnt.filter(e => !e.i);
       const resumo = (l) => { const ses = new Set(l.map(e => e.s).filter(Boolean)); return { views: l.filter(e => e.t === 'view').length, sessoes: ses.size || l.filter(e => e.t === 'view').length, novos: l.filter(e => e.v).length, iniciados: new Set(l.filter(e => e.t === 'montar_abriu').map(e => e.s || Math.random())).size, ident: l.filter(e => e.t === 'identificacao').length, envios: l.filter(e => e.t === 'envio').length, wpp: l.filter(e => e.t === 'whatsapp').length }; };
       const R = resumo(ext), RA = resumo(extAnt);
@@ -3352,7 +3386,7 @@ modulo({
       const etapas = {}; ext.filter(e => e.t === 'etapa').forEach(e => { etapas[e.x] = etapas[e.x] || new Set(); etapas[e.x].add(e.s || Math.random()); });
       const funil = [['Abriram o configurador', R.iniciados], ['Se identificaram', R.ident], ...[2, 3, 4, 5, 6].map(n => [n === 6 ? 'Chegaram à revisão' : `Chegaram à etapa ${n - 1} de 4`, etapas[n]?.size || 0]), ['Enviaram o briefing', R.envios]];
       const comercial = pode('crm');
-      $('#in-c').innerHTML = `${resumoSimples({ ext, pedsP, linhas, nomeFilme, cons, comercial })}
+      $('#in-c').innerHTML = `${painelAudiencia(aud, audAnt)}${resumoSimples({ ext, pedsP, linhas, nomeFilme, cons, comercial })}
         <div class="in-kpis">${kpi('Visualizações de página', R.views, RA.views)}${kpi('Sessões', R.sessoes, RA.sessoes)}${kpi('Visitantes estimados', R.novos, RA.novos, 'Navegadores vistos pela primeira vez. Estimativa.')}${kpi('Briefings iniciados', R.iniciados, RA.iniciados)}${kpi('Orçamentos solicitados', R.envios, RA.envios)}${comercial ? kpi('Propostas enviadas', propsP.length) + kpi('Projetos aprovados', aprov.length) + kpi('Receita contratada', receita ? BRL.format(receita) : '·', null, 'Soma das propostas aceitas com valor registrado.') : ''}</div>
         <p class="in-int">${comInterno ? 'Incluindo' : 'Excluído das métricas'}: <b>${NF.format(new Set(internos.map(e => e.s)).size)} sessões internas</b> (${NF.format(internos.length)} eventos de teste e da equipe).</p>
         <section class="cc-panel"><h3>Sessões por dia</h3>${barrasDia(serie)}<div class="in-eixo"><span>${esc(serie[0]?.r || '')}</span><span>${esc(serie[serie.length - 1]?.r || '')}</span></div></section>
@@ -3372,7 +3406,7 @@ modulo({
         <section class="cc-panel"><h3>Gerador de links com UTM</h3><div class="cc-form in-utm"><div class="cc-f2"><div class="cc-field"><label for="u-url">Página</label><select id="u-url"><option>https://bourbonfilms.com.br/</option><option>https://bourbonfilms.com.br/montar-projeto.html</option><option>https://bourbonfilms.com.br/diario.html</option></select></div><div class="cc-field"><label for="u-s">Origem (utm_source)</label><select id="u-s"><option>instagram</option><option>whatsapp</option><option>email</option><option>facebook</option><option>youtube</option><option>google</option><option>parceiro</option></select></div></div>
           <div class="cc-f2"><div class="cc-field"><label for="u-m">Meio (utm_medium)</label><input id="u-m" value="social"></div><div class="cc-field"><label for="u-c">Campanha (utm_campaign)</label><input id="u-c" placeholder="portfolio_2026"></div></div>
           <div class="cc-field"><label for="u-o">Link pronto</label><input id="u-o" readonly></div><div class="cc-actions"><button type="button" class="btn btn--ghost" id="u-cp">Copiar link</button></div></div></section>
-        <section class="cc-panel"><h3>Metodologia e limites</h3><ul class="in-met"><li><b>Visualização</b>: cada página carregada. <b>Sessão</b>: visitas na mesma aba até ela ser fechada. <b>Visitantes estimados</b>: navegadores vistos pela primeira vez; limpeza de dados, aba anônima e outro aparelho contam de novo.</li><li><b>Primeira origem</b> é guardada no navegador por até 12 meses e nunca é substituída por um novo UTM. <b>Última origem</b> é o canal mais recente que não foi acesso direto.</li><li><b>Tráfego interno</b>: aparelhos que entraram na Central Bourbon ou abriram o site com <code>?modo=dev</code> ficam marcados e saem das métricas. <code>?modo=publico</code> desfaz.</li><li><b>IP</b>: o site não registra IP. GitHub Pages não oferece filtro por IP; para isso seria preciso passar o domínio pelo Cloudflare (gratuito) e configurar o filtro lá.</li><li><b>Consentimento</b>: desde 30/12/2026 só conta quem autoriza métricas no aviso de cookies. Por isso os números caem em relação aos meses anteriores, sem que o público tenha diminuído. Compare períodos com esse cuidado.</li><li>Bloqueadores e navegação privada também reduzem os números. Nada aqui identifica pessoas.</li></ul>
+        <section class="cc-panel"><h3>Metodologia e limites</h3><ul class="in-met"><li><b>Todo o público</b>: o site soma 1 nos totais do dia, sem cookie, código ou IP guardado. Por isso não há visitantes únicos nem caminho por pessoa. Aparelhos da equipe, robôs conhecidos e quem desligou a contagem ficam de fora. O Google Analytics, quando ligado, mede só quem autoriza e não entra nessa soma.</li><li><b>Visualização</b>: cada página carregada. <b>Sessão</b>: visitas na mesma aba até ela ser fechada. <b>Visitantes estimados</b>: navegadores vistos pela primeira vez; limpeza de dados, aba anônima e outro aparelho contam de novo.</li><li><b>Primeira origem</b> é guardada no navegador por até 12 meses e nunca é substituída por um novo UTM. <b>Última origem</b> é o canal mais recente que não foi acesso direto.</li><li><b>Tráfego interno</b>: aparelhos que entraram na Central Bourbon ou abriram o site com <code>?modo=dev</code> ficam marcados e saem das métricas. <code>?modo=publico</code> desfaz.</li><li><b>IP</b>: o site não registra IP. GitHub Pages não oferece filtro por IP; para isso seria preciso passar o domínio pelo Cloudflare (gratuito) e configurar o filtro lá.</li><li><b>Consentimento</b>: desde 30/12/2026 o bloco detalhado só conta quem autoriza métricas no aviso de cookies. Por isso os números dele caem em relação aos meses anteriores, sem que o público tenha diminuído. Compare períodos com esse cuidado.</li><li>Bloqueadores e navegação privada também reduzem os números. Nada aqui identifica pessoas.</li></ul>
           ${S.papel === 'owner' ? '<div class="cc-actions"><button type="button" class="btn btn--ghost" id="in-ret" style="white-space:normal;height:auto;min-height:44px;text-align:left">Consolidar e apagar eventos com mais de 13 meses</button></div>' : ''}</section>`;
       const utm = () => { const u = new URL($('#u-url').value); u.searchParams.set('utm_source', $('#u-s').value); if ($('#u-m').value.trim()) u.searchParams.set('utm_medium', slugar($('#u-m').value)); if ($('#u-c').value.trim()) u.searchParams.set('utm_campaign', slugar($('#u-c').value).replace(/-/g, '_')); $('#u-o').value = u.toString(); };
       ['#u-url', '#u-s', '#u-m', '#u-c'].forEach(s => $(s).oninput = utm); utm();
@@ -4319,6 +4353,7 @@ modulo({
     add('Web3Forms (aviso por e-mail)', 'Configurado', 'ok', 'Cada pedido do site também chega por e-mail, mesmo se o banco falhar.', 'Gratuito até 250 envios por mês.', 'https://web3forms.com');
 let med = {}; try { const m = await S.F.getDoc(docRef('site', 'medicao')); if (m.exists()) med = m.data(); } catch {}
     const pxOn = med.pixelAtivo !== false;
+    add('Contagem anônima de visitas', 'Ligada', 'ok', 'Soma visitas, páginas, canal, campanha, região e aparelho de todo o público, sem cookies e sem identificar ninguém. Veja em Inteligência comercial.', 'Gratuito (usa a cota do Firebase).');
     add('Meta Pixel', pxOn ? 'Só com consentimento' : 'Desligado', pxOn ? 'ok' : 'mute', 'ID 880805848416367. Carrega apenas para quem autoriza marketing. Mede visita, clique de contato e pedido enviado, e serve para remarketing.', 'Gratuito.', 'https://business.facebook.com/events_manager2');
     add('Google Analytics 4', med.ga4 ? 'Só com consentimento' : 'Não conectado', med.ga4 ? 'ok' : 'mute', med.ga4 ? `ID ${med.ga4}. Carrega apenas para quem autoriza métricas.` : 'Pronto para ligar. Crie a propriedade no Google Analytics e cole o ID abaixo.', 'Gratuito.', 'https://analytics.google.com/');
     add('Google Ads', med.ads ? 'Só com consentimento' : 'Não conectado', med.ads ? 'ok' : 'mute', med.ads ? `ID ${med.ads}. Carrega apenas para quem autoriza marketing.` : 'Pronto para quando houver campanha. Nada é carregado até você colar o ID.', 'Gratuito. Os anúncios são pagos ao Google.', 'https://ads.google.com/');

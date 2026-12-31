@@ -269,6 +269,26 @@ service cloud.firestore {
       allow delete: if isOwner();
     }
 
+    // ---------- contagem anônima de visitas: só totais por dia, sem registro por pessoa ou por acesso ----------
+    // O site só consegue somar 1 por vez, no dia corrente e em nomes no formato previsto. Ninguém de fora lê.
+    match /audiencia/{id} {
+      function diaDe(t) { return t.year() * 10000 + t.month() * 100 + t.day(); }
+      function contagem() {
+        let r = request.resource.data;
+        return r.keys().hasOnly(['dia', 'd', 'k', 'n']) && r.keys().hasAll(['dia', 'd', 'k', 'n'])
+          && r.dia is int && r.n is int && r.k is string
+          && (r.dia == diaDe(request.time - duration.value(3, 'h')) || r.dia == diaDe(request.time - duration.value(190, 'm')))
+          && ((r.d == 'tot' && r.k in ['visitas', 'paginas'])
+            || (r.d == 'dv' && r.k in ['celular', 'tablet', 'computador'])
+            || (r.d in ['pg', 'or', 'cp', 'rg'] && r.k.matches('^[a-z0-9-]{1,40}$')))
+          && id == string(r.dia) + '_' + r.d + '_' + r.k;
+      }
+      allow create: if contagem() && request.resource.data.n == 1;
+      allow update: if contagem() && request.resource.data.n == resource.data.n + 1;
+      allow read: if ler('analytics');
+      allow delete: if isOwner();
+    }
+
     // totais mensais de longo prazo (substituem eventos antigos apagados)
     match /resumos/{mes} {
       allow read: if ler('analytics');
