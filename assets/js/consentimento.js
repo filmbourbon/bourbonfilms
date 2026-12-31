@@ -149,7 +149,7 @@
 
   /* ---------- janela de escolha ----------
      Janela modal nativa: o fundo fica inerte e o foco não escapa. Fechar no X ou no Esc vale como "apenas necessários". */
-  var CSS = '.bf-ck{position:fixed;inset:0;margin:auto;width:min(560px,calc(100vw - 48px));height:fit-content;max-width:none;max-height:calc(100dvh - 48px);overflow:auto;overscroll-behavior:contain;box-sizing:border-box;padding:0;border:1px solid rgba(255,255,255,.16);border-radius:28px;background:#161617;color:#F5F5F7;color-scheme:dark;box-shadow:0 40px 120px -20px #000;font:400 17px/1.47 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;letter-spacing:-.015em;text-align:left}' +
+  var CSS = '.bf-ck{position:fixed;inset:0;margin:auto;width:min(480px,calc(100vw - 40px));height:fit-content;max-width:none;max-height:calc(100dvh - 48px);overflow:auto;overscroll-behavior:contain;box-sizing:border-box;padding:0;border:1px solid rgba(255,255,255,.16);border-radius:28px;background:#161617;color:#F5F5F7;color-scheme:dark;box-shadow:0 40px 120px -20px #000;font:400 17px/1.47 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;letter-spacing:-.015em;text-align:left}' +
     '.bf-ck:not([open]),.bf-ck [hidden]{display:none!important}' +
     '.bf-ck[open]{animation:bfck .6s cubic-bezier(.22,1,.36,1)}' +
     '.bf-ck::backdrop{background:rgba(0,0,0,.55);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);animation:bfckf .6s ease-out}' +
@@ -157,12 +157,12 @@
     '@keyframes bfck{from{opacity:0;transform:translateY(20px) scale(.98)}}@keyframes bfckf{from{opacity:0}}' +
     '.bf-ck-on{overflow:hidden;scrollbar-gutter:stable}' +
     '.bf-ck *{box-sizing:border-box}.bf-ck p,.bf-ck h2,.bf-ck fieldset{margin:0;padding:0;border:0}' +
-    '.bf-ck-f{position:relative;height:196px;overflow:hidden;background:#0A0A0A}' +
-    '.bf-ck-f img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 38%}' +
+    '.bf-ck-f{position:relative;height:270px;overflow:hidden;background:#0A0A0A}' +
+    '.bf-ck-f img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 12%}' +
     '.bf-ck-f::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(22,22,23,.05) 30%,rgba(22,22,23,.7) 78%,#161617)}' +
     '.bf-ck-c{padding:28px 32px 28px}.bf-ck-f+.bf-ck-c{padding-top:8px}' +
     '.bf-ck h2{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-size:30px;font-weight:600;line-height:1.14;letter-spacing:-.022em;color:#F5F5F7;text-wrap:balance}' +
-    '.bf-ck h2:focus{outline:none}' +
+    '.bf-ck h2:focus{outline:none}.bf-ck [data-n="1"] h2{font-size:23px;line-height:1.25;letter-spacing:-.018em}.bf-ck [data-n="1"] .bf-ck-m{margin-top:16px;text-align:center}' +
     '.bf-ck p{margin-top:12px;color:#D2D2D7;text-wrap:pretty}.bf-ck .bf-ck-m{font-size:14px;line-height:1.5;color:#A1A1A6}' +
     '.bf-ck a{color:#F5F5F7;text-decoration:underline;text-underline-offset:3px;text-decoration-color:rgba(255,255,255,.4);border-radius:3px}' +
     '.bf-ck-b{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:22px}' +
@@ -182,10 +182,9 @@
     '.bf-ck i{width:52px;height:32px;border-radius:999px;background:#6E6E73;position:relative;transition:background-color .2s}' +
     '.bf-ck i::after{content:"";position:absolute;left:3px;top:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:transform .2s}' +
     '.bf-ck input:checked+i{background:#F5A020}.bf-ck input:checked+i::after{transform:translateX(20px)}' +
-    '@media (max-width:600px){.bf-ck{margin:auto 0 0;width:100%;max-height:calc(100dvh - 20px);border-width:1px 0 0;border-radius:28px 28px 0 0}@keyframes bfck{from{transform:translateY(100%)}}.bf-ck-f{height:clamp(84px,calc(100dvh - 570px),190px)}.bf-ck-c{padding:24px 22px calc(18px + env(safe-area-inset-bottom))}.bf-ck h2{font-size:25px}.bf-ck p{margin-top:10px}.bf-ck-b{grid-template-columns:1fr;margin-top:18px}.bf-ck button{min-height:52px}.bf-ck label,.bf-ck-l{padding:13px 0}}' +
-    '@media (min-width:601px) and (max-height:480px){.bf-ck{width:min(720px,calc(100vw - 48px));max-height:calc(100dvh - 20px)}.bf-ck p{margin-top:8px}.bf-ck-b{margin-top:14px}.bf-ck [data-n="1"] .bf-ck-b{grid-template-columns:1fr 1fr 1fr}.bf-ck [data-n="1"] .bf-ck-t{grid-column:auto}.bf-ck button{min-height:46px;padding:0 10px;font-size:15px}.bf-ck-f+.bf-ck-c{padding:20px 26px}}' +
-    '@media (max-height:640px){.bf-ck-f{display:none}.bf-ck-f+.bf-ck-c{padding-top:22px}.bf-ck [data-n="1"] h2{font-size:24px;padding-right:48px}}' +
-    '@media (max-width:600px) and (max-height:640px){.bf-ck{font-size:16px;line-height:1.4}.bf-ck p{margin-top:8px}.bf-ck-f+.bf-ck-c{padding-top:22px}.bf-ck [data-n="1"] h2{font-size:22px}.bf-ck-b{gap:8px;margin-top:14px}.bf-ck button{min-height:48px}}' +
+    '@media (max-width:600px){.bf-ck{width:calc(100vw - 32px);max-height:calc(100dvh - 32px);border-radius:26px}.bf-ck-f{height:min(230px,calc(100dvh - 400px))}.bf-ck-c{padding:24px 20px 20px}.bf-ck [data-n="1"] h2{font-size:21px}.bf-ck-b{grid-template-columns:1fr;gap:9px;margin-top:18px}.bf-ck [data-n="2"] .bf-ck-b{position:sticky;bottom:-20px;grid-template-columns:1fr 1fr;margin:8px -20px 0;padding:12px 20px;background:#161617}.bf-ck [data-n="2"] .bf-ck-b button{padding:0 8px;font-size:15px}.bf-ck label,.bf-ck-l{padding:13px 0}}' +
+    '@media (max-height:560px){.bf-ck{max-height:calc(100dvh - 20px)}.bf-ck-f{display:none}.bf-ck-f+.bf-ck-c{padding-top:22px}.bf-ck [data-n="1"] h2{padding-right:48px}.bf-ck-b{margin-top:14px}}' +
+    '@media (min-width:601px) and (max-height:480px){.bf-ck{width:min(680px,calc(100vw - 48px))}.bf-ck [data-n="1"] .bf-ck-b{grid-template-columns:1fr 1fr 1fr}.bf-ck [data-n="1"] .bf-ck-t{grid-column:auto}.bf-ck button{min-height:48px;padding:0 10px;font-size:15px}}' +
     '.bf-ck-pref{-webkit-appearance:none;appearance:none;background:none;border:0;padding:0;font:inherit;letter-spacing:inherit;color:inherit;cursor:pointer;text-align:left}.bf-ck-pref:hover{text-decoration:underline}.bf-ck-pref:focus-visible{outline:2px solid #F5A020;outline-offset:3px;border-radius:3px}' +
     '@media (prefers-reduced-motion:reduce){.bf-ck[open],.bf-ck::backdrop{animation:none}.bf-ck *,.bf-ck i::after{transition:none!important}.bf-ck button:active{transform:none}}' +
     '@media (forced-colors:active){.bf-ck button,.bf-ck i{border:1px solid ButtonText}.bf-ck input:checked+i{background:Highlight;forced-color-adjust:none}}@media print{.bf-ck{display:none!important}}';
@@ -196,18 +195,17 @@
     caixa.setAttribute('aria-labelledby', 'bf-ck-1');
     /* texto fixo, sem dados de fora: não há entrada do visitante neste HTML */
     caixa.innerHTML =
-      '<div data-n="1"><div class="bf-ck-f"><img src="/assets/img/bastidores/b07.webp" width="900" height="599" alt="" decoding="async"></div>' +
-      '<div class="bf-ck-c"><h2 id="bf-ck-1" tabindex="-1" autofocus>Queremos entender como nosso trabalho chega até você.</h2>' +
-      '<p>Se você autorizar, vemos por onde as pessoas chegam, a quais filmes assistem e se nossos anúncios funcionam. Isso nos ajuda a decidir o que melhorar aqui.</p>' +
-      '<p class="bf-ck-m">Os cookies de marketing enviam dados da visita a empresas de anúncio, como a Meta. Se recusar ou fechar esta janela, você usa o site normalmente, só com os necessários. <a href="/cookies.html">Política de cookies</a></p>' +
-      '<div class="bf-ck-b"><button type="button" data-a="todos">Aceitar todos</button><button type="button" data-a="necessarios">Apenas necessários</button><button type="button" class="bf-ck-t" data-a="abrir">Personalizar preferências</button></div></div></div>' +
+      '<div data-n="1"><div class="bf-ck-f"><img src="/assets/img/bastidores/b05.webp" width="900" height="599" alt="" decoding="async"></div>' +
+      '<div class="bf-ck-c"><h2 id="bf-ck-1" tabindex="-1" autofocus>Utilizamos cookies para melhorar sua experiência e medir nossa audiência.</h2>' +
+      '<div class="bf-ck-b"><button type="button" data-a="todos">Aceitar todos</button><button type="button" data-a="necessarios">Apenas necessários</button><button type="button" class="bf-ck-t" data-a="abrir">Personalizar</button></div>' +
+      '<p class="bf-ck-m">“Aceitar todos” inclui anúncios. <a href="/cookies.html" style="white-space:nowrap">Política de cookies</a></p></div></div>' +
       '<div data-n="2" hidden><div class="bf-ck-c"><h2 id="bf-ck-2" tabindex="-1">Preferências de cookies</h2>' +
       '<fieldset aria-labelledby="bf-ck-2">' +
       '<div class="bf-ck-l"><b>Necessários</b><em>Sempre ativos</em><span>Fazem o site, os formulários e a área do cliente funcionarem.</span></div>' +
       '<label><b>Métricas</b><input type="checkbox" role="switch" data-c="metricas"><i aria-hidden="true"></i><span>Por onde você chegou, páginas vistas e filmes assistidos.</span></label>' +
-      '<label><b>Marketing</b><input type="checkbox" role="switch" data-c="marketing"><i aria-hidden="true"></i><span>Mede o resultado dos nossos anúncios e permite mostrá-los de novo a quem já visitou.</span></label></fieldset>' +
+      '<label><b>Marketing</b><input type="checkbox" role="switch" data-c="marketing"><i aria-hidden="true"></i><span>Envia dados da visita a empresas de anúncio, como a Meta, para medir nossos anúncios e mostrá-los de novo a quem já visitou.</span></label></fieldset>' +
       '<div class="bf-ck-b" style="margin-top:8px"><button type="button" class="bf-ck-s" data-a="salvar">Salvar escolhas</button><button type="button" class="bf-ck-g" data-a="todos">Aceitar todos</button><button type="button" class="bf-ck-g" data-a="necessarios">Apenas necessários</button></div>' +
-      '<p class="bf-ck-m">Esta escolha não autoriza contato comercial. Para mudar depois, use “Preferências de cookies” no rodapé. <a href="/cookies.html">Política de cookies</a></p></div></div>' +
+      '<p class="bf-ck-m">Sem autorização, o site funciona igual, só com os necessários. Esta escolha não autoriza contato comercial. Para mudar depois, use “Preferências de cookies” no rodapé. <a href="/cookies.html" style="white-space:nowrap">Política de cookies</a></p></div></div>' +
       '<button type="button" class="bf-ck-x" data-a="fechar"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2l12 12M14 2L2 14"/></svg></button>';
     caixa.addEventListener('click', function (ev) {
       if (ev.target === caixa && aberturaManual) { fechar(); return; } /* toque no fundo: só quando a pessoa abriu pelo rodapé */
