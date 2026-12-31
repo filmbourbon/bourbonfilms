@@ -9,7 +9,7 @@
   var API = 'https://firestore.googleapis.com/v1/projects/bourbon-films/databases/(default)/documents';
   var CHAVE = 'AIzaSyAkk31IuRuf9A9u-c4L9BtM7Wrxpw2KHzs'; /* pública por natureza: quem protege são as regras do Firestore */
   var PADRAO = { pixel: '880805848416367', ga4: '', ads: '', adsRotulo: '' };
-  var cfg = PADRAO, cfgP = null, ouvintes = [], carregado = {}, caixa = null, aberturaManual = null;
+  var cfg = PADRAO, cfgP = null, ouvintes = [], carregado = {}, caixa = null, aberturaManual = null, aberta = false, novasPend = [];
 
   /* ---------- escolha guardada ---------- */
   function ler() {
@@ -126,8 +126,8 @@
       if (e.marketing && permitida('meta')) meta();
       google(e);
       /* ferramenta nova desde a última escolha: não carrega e pergunta de novo */
-      var novas = ferramentas(c, e).filter(function (n) { return !permitida(n); });
-      if (novas.length) mostrar(false);
+      var novas = ferramentas(c, e).filter(function (n) { return !permitida(n) && (e.vistas || []).indexOf(n) < 0; });
+      if (novas.length) { novasPend = novas; agendar(); }
     });
   }
   function definir(metricas, marketing, acao) {
@@ -135,7 +135,7 @@
     escolha = { v: VERSAO, id: codigo(), metricas: !!metricas, marketing: !!marketing, acao: acao, em: new Date().toISOString() };
     if (ant) escolha.ant = ant;
     escolha.f = ferramentas(cfg, escolha);
-    salvar(escolha); fechar(); aplicar(); registrar();
+    salvar(escolha); novasPend = []; fechar(); aplicar(); registrar();
   }
 
   /* ---------- eventos repassados às ferramentas autorizadas (nunca com dados pessoais) ---------- */
@@ -147,71 +147,138 @@
     if (escolha.marketing && carregado.ads && t === 'envio' && cfg.adsRotulo) window.gtag('event', 'conversion', { send_to: cfg.ads + '/' + cfg.adsRotulo });
   }
 
-  /* ---------- aviso ---------- */
-  var CSS = '.bf-ck{position:fixed;left:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:95;width:min(400px,calc(100vw - 32px));max-height:calc(100dvh - 96px);overflow:auto;overscroll-behavior:contain;box-sizing:border-box;padding:18px;border-radius:18px;background:rgba(22,22,23,.94);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border:1px solid rgba(255,255,255,.14);box-shadow:0 18px 50px -12px rgba(0,0,0,.8);color:#F5F5F7;font:400 14px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;letter-spacing:-.01em;animation:bfck .35s cubic-bezier(.22,1,.36,1)}' +
-    '.bf-ck[hidden],.bf-ck [hidden]{display:none!important}.has-nle .bf-ck{bottom:calc(60px + env(safe-area-inset-bottom))}' +
-    '@keyframes bfck{from{opacity:0;transform:translateY(12px)}}' +
-    '.bf-ck *{box-sizing:border-box}.bf-ck p,.bf-ck h2,.bf-ck fieldset{margin:0;padding:0;border:0}.bf-ck p{color:#D2D2D7;text-wrap:pretty}' +
-    '.bf-ck h2{font-size:16px;font-weight:600;line-height:1.3;color:#F5F5F7}.bf-ck h2:focus{outline:none}' +
-    '.bf-ck a{color:#F5F5F7;text-decoration:underline;text-underline-offset:3px;text-decoration-color:rgba(255,255,255,.35)}' +
-    '.bf-ck-b{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}' +
-    '.bf-ck button{-webkit-appearance:none;appearance:none;min-height:44px;padding:0 10px;border:0;border-radius:999px;background:rgba(255,255,255,.14);color:#F5F5F7;font:500 14px/1.2 inherit;font-family:inherit;letter-spacing:-.01em;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:background-color .15s}' +
-    '.bf-ck button:hover{background:rgba(255,255,255,.22)}.bf-ck button:active{background:rgba(255,255,255,.28)}' +
-    '.bf-ck button:focus-visible,.bf-ck a:focus-visible,.bf-ck input:focus-visible+i{outline:2px solid #F5A020;outline-offset:2px}.bf-ck a{border-radius:3px}' +
-    '.bf-ck .bf-ck-t{background:none;color:#F5F5F7;grid-column:1/-1;min-height:44px;margin:-2px 0 -8px;border:0}.bf-ck .bf-ck-t:hover{background:rgba(255,255,255,.08)}' +
-    '.bf-ck .bf-ck-s{grid-column:1/-1;background:#F5F5F7;color:#000}.bf-ck .bf-ck-s:hover{background:#fff}' +
-    '.bf-ck label,.bf-ck-l{display:grid;grid-template-columns:1fr auto;gap:2px 14px;align-items:center;padding:12px 0;border-top:1px solid rgba(255,255,255,.1);cursor:pointer}.bf-ck-l{cursor:default}.bf-ck fieldset{margin-top:12px}' +
-    '.bf-ck b{font-weight:600;color:#F5F5F7}.bf-ck label span,.bf-ck-l span{grid-column:1;color:#A1A1A6;font-size:13px;line-height:1.4}.bf-ck-l em{font-style:normal;color:#A1A1A6;font-size:13px;grid-row:1;grid-column:2}' +
-    '.bf-ck input{position:absolute;opacity:0;width:1px;height:1px}.bf-ck i{grid-column:2;grid-row:1/span 2;width:46px;height:28px;border-radius:999px;background:rgba(255,255,255,.2);position:relative;transition:background-color .2s}' +
-    '.bf-ck i::after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .2s}.bf-ck input:checked+i{background:#F5A020}.bf-ck input:checked+i::after{transform:translateX(18px)}' +
-    '.bf-ck-h{display:flex;justify-content:space-between;align-items:center;gap:12px}.bf-ck .bf-ck-x{width:44px;padding:0;margin:-10px -10px -10px 0;background:none;font-size:22px;line-height:1}' +
-    '@media (max-width:600px){.bf-ck{left:10px;right:10px;width:auto;bottom:calc(10px + env(safe-area-inset-bottom));padding:14px;border-radius:16px}.has-nle .bf-ck{bottom:calc(46px + env(safe-area-inset-bottom))}.bf-ck-on .wpp-fab,.bf-ck-on .bf-dev{visibility:hidden}.bf-ck-b{margin-top:12px}}' +
-    '.nav-open .bf-ck{visibility:hidden}' +
+  /* ---------- janela de escolha ----------
+     Janela modal nativa: o fundo fica inerte e o foco não escapa. Fechar no X ou no Esc vale como "apenas necessários". */
+  var CSS = '.bf-ck{position:fixed;inset:0;margin:auto;width:min(560px,calc(100vw - 48px));height:fit-content;max-width:none;max-height:calc(100dvh - 48px);overflow:auto;overscroll-behavior:contain;box-sizing:border-box;padding:0;border:1px solid rgba(255,255,255,.16);border-radius:28px;background:#161617;color:#F5F5F7;color-scheme:dark;box-shadow:0 40px 120px -20px #000;font:400 17px/1.47 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;letter-spacing:-.015em;text-align:left}' +
+    '.bf-ck:not([open]),.bf-ck [hidden]{display:none!important}' +
+    '.bf-ck[open]{animation:bfck .6s cubic-bezier(.22,1,.36,1)}' +
+    '.bf-ck::backdrop{background:rgba(0,0,0,.55);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);animation:bfckf .6s ease-out}' +
+    '.bf-ck-velho{z-index:200;display:block;box-shadow:0 0 0 100vmax rgba(0,0,0,.55)}' +
+    '@keyframes bfck{from{opacity:0;transform:translateY(20px) scale(.98)}}@keyframes bfckf{from{opacity:0}}' +
+    '.bf-ck-on{overflow:hidden;scrollbar-gutter:stable}' +
+    '.bf-ck *{box-sizing:border-box}.bf-ck p,.bf-ck h2,.bf-ck fieldset{margin:0;padding:0;border:0}' +
+    '.bf-ck-f{position:relative;height:196px;overflow:hidden;background:#0A0A0A}' +
+    '.bf-ck-f img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 38%}' +
+    '.bf-ck-f::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(22,22,23,.05) 30%,rgba(22,22,23,.7) 78%,#161617)}' +
+    '.bf-ck-c{padding:28px 32px 28px}.bf-ck-f+.bf-ck-c{padding-top:8px}' +
+    '.bf-ck h2{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-size:30px;font-weight:600;line-height:1.14;letter-spacing:-.022em;color:#F5F5F7;text-wrap:balance}' +
+    '.bf-ck h2:focus{outline:none}' +
+    '.bf-ck p{margin-top:12px;color:#D2D2D7;text-wrap:pretty}.bf-ck .bf-ck-m{font-size:14px;line-height:1.5;color:#A1A1A6}' +
+    '.bf-ck a{color:#F5F5F7;text-decoration:underline;text-underline-offset:3px;text-decoration-color:rgba(255,255,255,.4);border-radius:3px}' +
+    '.bf-ck-b{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:22px}' +
+    '.bf-ck button{-webkit-appearance:none;appearance:none;min-height:52px;padding:0 16px;border:0;border-radius:999px;background:#F5F5F7;color:#000;font:600 17px/1.2 inherit;font-family:inherit;letter-spacing:-.015em;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:background-color .15s,transform .15s}' +
+    '.bf-ck button:hover{background:#fff}.bf-ck button:active{transform:scale(.98)}' +
+    '.bf-ck button:focus-visible,.bf-ck a:focus-visible,.bf-ck input:focus-visible+i{outline:3px solid #F5A020;outline-offset:3px}' +
+    '.bf-ck .bf-ck-t{grid-column:1/-1;background:rgba(255,255,255,.1);color:#F5F5F7;font-weight:500}.bf-ck .bf-ck-t:hover{background:rgba(255,255,255,.18)}' +
+    '.bf-ck .bf-ck-s{grid-column:1/-1}.bf-ck .bf-ck-g{background:rgba(255,255,255,.1);color:#F5F5F7;font-weight:500}.bf-ck .bf-ck-g:hover{background:rgba(255,255,255,.18)}' +
+    '.bf-ck .bf-ck-x{position:absolute;z-index:1;top:14px;right:14px;width:44px;min-height:44px;padding:0;display:grid;place-items:center;background:rgba(22,22,23,.78);color:#F5F5F7}.bf-ck .bf-ck-x:hover{background:#3A3A3C}' +
+    '.bf-ck-x svg{width:16px;height:16px;stroke:currentColor;stroke-width:2;stroke-linecap:round;fill:none}' +
+    '.bf-ck [data-n="2"] h2{font-size:26px;padding-right:52px}' +
+    '.bf-ck fieldset{margin-top:14px;min-width:0}' +
+    '.bf-ck label,.bf-ck-l{display:grid;grid-template-columns:1fr auto;gap:3px 18px;align-items:center;padding:15px 0;border-top:1px solid rgba(255,255,255,.12);cursor:pointer}.bf-ck-l{cursor:default}' +
+    '.bf-ck b{font-weight:600;color:#F5F5F7}.bf-ck label span,.bf-ck-l span{grid-column:1/-1;color:#A1A1A6;font-size:15px;line-height:1.42}' +
+    '.bf-ck-l em{font-style:normal;color:#A1A1A6;font-size:15px}' +
+    '.bf-ck input{position:absolute;opacity:0;width:1px;height:1px}' +
+    '.bf-ck i{width:52px;height:32px;border-radius:999px;background:#6E6E73;position:relative;transition:background-color .2s}' +
+    '.bf-ck i::after{content:"";position:absolute;left:3px;top:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:transform .2s}' +
+    '.bf-ck input:checked+i{background:#F5A020}.bf-ck input:checked+i::after{transform:translateX(20px)}' +
+    '@media (max-width:600px){.bf-ck{margin:auto 0 0;width:100%;max-height:calc(100dvh - 20px);border-width:1px 0 0;border-radius:28px 28px 0 0}@keyframes bfck{from{transform:translateY(100%)}}.bf-ck-f{height:clamp(84px,calc(100dvh - 570px),190px)}.bf-ck-c{padding:24px 22px calc(18px + env(safe-area-inset-bottom))}.bf-ck h2{font-size:25px}.bf-ck p{margin-top:10px}.bf-ck-b{grid-template-columns:1fr;margin-top:18px}.bf-ck button{min-height:52px}.bf-ck label,.bf-ck-l{padding:13px 0}}' +
+    '@media (min-width:601px) and (max-height:480px){.bf-ck{width:min(720px,calc(100vw - 48px));max-height:calc(100dvh - 20px)}.bf-ck p{margin-top:8px}.bf-ck-b{margin-top:14px}.bf-ck [data-n="1"] .bf-ck-b{grid-template-columns:1fr 1fr 1fr}.bf-ck [data-n="1"] .bf-ck-t{grid-column:auto}.bf-ck button{min-height:46px;padding:0 10px;font-size:15px}.bf-ck-f+.bf-ck-c{padding:20px 26px}}' +
+    '@media (max-height:640px){.bf-ck-f{display:none}.bf-ck-f+.bf-ck-c{padding-top:22px}.bf-ck [data-n="1"] h2{font-size:24px;padding-right:48px}}' +
+    '@media (max-width:600px) and (max-height:640px){.bf-ck{font-size:16px;line-height:1.4}.bf-ck p{margin-top:8px}.bf-ck-f+.bf-ck-c{padding-top:22px}.bf-ck [data-n="1"] h2{font-size:22px}.bf-ck-b{gap:8px;margin-top:14px}.bf-ck button{min-height:48px}}' +
     '.bf-ck-pref{-webkit-appearance:none;appearance:none;background:none;border:0;padding:0;font:inherit;letter-spacing:inherit;color:inherit;cursor:pointer;text-align:left}.bf-ck-pref:hover{text-decoration:underline}.bf-ck-pref:focus-visible{outline:2px solid #F5A020;outline-offset:3px;border-radius:3px}' +
-    '@media (prefers-reduced-motion:reduce){.bf-ck{animation:none}.bf-ck *,.bf-ck i::after{transition:none!important}}@media (prefers-reduced-transparency:reduce){.bf-ck{background:#161617;-webkit-backdrop-filter:none;backdrop-filter:none}}@media (forced-colors:active){.bf-ck button,.bf-ck i{border:1px solid ButtonText}}@media print{.bf-ck{display:none}}';
+    '@media (prefers-reduced-motion:reduce){.bf-ck[open],.bf-ck::backdrop{animation:none}.bf-ck *,.bf-ck i::after{transition:none!important}.bf-ck button:active{transform:none}}' +
+    '@media (forced-colors:active){.bf-ck button,.bf-ck i{border:1px solid ButtonText}.bf-ck input:checked+i{background:Highlight;forced-color-adjust:none}}@media print{.bf-ck{display:none!important}}';
   function estilo() { if (document.getElementById('bf-ck-css')) return; var s = document.createElement('style'); s.id = 'bf-ck-css'; s.textContent = CSS; document.head.appendChild(s); }
   function montar() {
     estilo();
-    caixa = document.createElement('section'); caixa.className = 'bf-ck'; caixa.setAttribute('aria-label', 'Preferências de cookies'); caixa.lang = 'pt-BR';
+    caixa = document.createElement('dialog'); caixa.className = 'bf-ck'; caixa.lang = 'pt-BR';
+    caixa.setAttribute('aria-labelledby', 'bf-ck-1');
     /* texto fixo, sem dados de fora: não há entrada do visitante neste HTML */
     caixa.innerHTML =
-      '<div data-n="1"><p>Utilizamos cookies para melhorar sua experiência e compreender como nosso trabalho chega até você. <a href="/cookies.html">Saiba mais</a></p>' +
-      '<div class="bf-ck-b"><button type="button" data-a="todos">Aceitar todos</button><button type="button" data-a="necessarios">Apenas necessários</button><button type="button" class="bf-ck-t" data-a="abrir">Personalizar</button></div></div>' +
-      '<div data-n="2" hidden><div class="bf-ck-h"><h2 tabindex="-1">Preferências de cookies</h2><button type="button" class="bf-ck-x" data-a="fechar" aria-label="Fechar sem alterar">×</button></div>' +
-      '<fieldset><legend style="position:absolute;clip-path:inset(50%)">Escolha o que autoriza</legend>' +
+      '<div data-n="1"><div class="bf-ck-f"><img src="/assets/img/bastidores/b07.webp" width="900" height="599" alt="" decoding="async"></div>' +
+      '<div class="bf-ck-c"><h2 id="bf-ck-1" tabindex="-1" autofocus>Queremos entender como nosso trabalho chega até você.</h2>' +
+      '<p>Se você autorizar, vemos por onde as pessoas chegam, a quais filmes assistem e se nossos anúncios funcionam. Isso nos ajuda a decidir o que melhorar aqui.</p>' +
+      '<p class="bf-ck-m">Os cookies de marketing enviam dados da visita a empresas de anúncio, como a Meta. Se recusar ou fechar esta janela, você usa o site normalmente, só com os necessários. <a href="/cookies.html">Política de cookies</a></p>' +
+      '<div class="bf-ck-b"><button type="button" data-a="todos">Aceitar todos</button><button type="button" data-a="necessarios">Apenas necessários</button><button type="button" class="bf-ck-t" data-a="abrir">Personalizar preferências</button></div></div></div>' +
+      '<div data-n="2" hidden><div class="bf-ck-c"><h2 id="bf-ck-2" tabindex="-1">Preferências de cookies</h2>' +
+      '<fieldset aria-labelledby="bf-ck-2">' +
       '<div class="bf-ck-l"><b>Necessários</b><em>Sempre ativos</em><span>Fazem o site, os formulários e a área do cliente funcionarem.</span></div>' +
       '<label><b>Métricas</b><input type="checkbox" role="switch" data-c="metricas"><i aria-hidden="true"></i><span>Por onde você chegou, páginas vistas e filmes assistidos.</span></label>' +
       '<label><b>Marketing</b><input type="checkbox" role="switch" data-c="marketing"><i aria-hidden="true"></i><span>Mede o resultado dos nossos anúncios e permite mostrá-los de novo a quem já visitou.</span></label></fieldset>' +
-      '<div class="bf-ck-b" style="margin-top:4px"><button type="button" class="bf-ck-s" data-a="salvar">Salvar escolhas</button><button type="button" data-a="todos">Aceitar todos</button><button type="button" data-a="necessarios">Apenas necessários</button></div>' +
-      '<p style="margin-top:12px;font-size:13px">Isto não autoriza contato comercial. <a href="/cookies.html">Política de cookies</a></p></div>';
+      '<div class="bf-ck-b" style="margin-top:8px"><button type="button" class="bf-ck-s" data-a="salvar">Salvar escolhas</button><button type="button" class="bf-ck-g" data-a="todos">Aceitar todos</button><button type="button" class="bf-ck-g" data-a="necessarios">Apenas necessários</button></div>' +
+      '<p class="bf-ck-m">Esta escolha não autoriza contato comercial. Para mudar depois, use “Preferências de cookies” no rodapé. <a href="/cookies.html">Política de cookies</a></p></div></div>' +
+      '<button type="button" class="bf-ck-x" data-a="fechar"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2l12 12M14 2L2 14"/></svg></button>';
     caixa.addEventListener('click', function (ev) {
-      var b = ev.target.closest('[data-a]'); if (!b) return; var a = b.dataset.a;
+      if (ev.target === caixa && aberturaManual) { fechar(); return; } /* toque no fundo: só quando a pessoa abriu pelo rodapé */
+      var b = ev.target.closest('[data-a]'); if (!b || Date.now() - abertaEm < 500) return; /* toque que já estava a caminho da página não vira escolha */ var a = b.dataset.a;
       if (a === 'todos') definir(true, true, 'todos');
       else if (a === 'necessarios') definir(false, false, 'necessarios');
       else if (a === 'salvar') definir(caixa.querySelector('[data-c=metricas]').checked, caixa.querySelector('[data-c=marketing]').checked, 'personalizado');
       else if (a === 'abrir') nivel(2);
-      else if (a === 'fechar') { if (escolha) fechar(); else nivel(1); }
+      else if (a === 'fechar') sair();
     });
-    caixa.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && !caixa.querySelector('[data-n="2"]').hidden) { ev.stopPropagation(); if (escolha) fechar(); else nivel(1); } });
+    caixa.addEventListener('cancel', function (ev) { ev.preventDefault(); sair(); });
+    caixa.addEventListener('close', function () { if (aberta) dispensar(); });
+    caixa.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') { ev.stopPropagation(); if (!caixa.showModal) sair(); } });
     document.body.appendChild(caixa);
   }
-  function nivel(n) {
+  /* X e Esc: das preferências volta ao início se ainda não houve escolha; do início, segue só com os necessários */
+  function sair() { if (!aberturaManual && !caixa.querySelector('[data-n="2"]').hidden) nivel(1); else dispensar(); }
+  function dispensar() {
+    if (aberturaManual) { fechar(); return; }
+    if (!escolha) { definir(false, false, 'necessarios'); return; }
+    /* já havia escolha válida e só surgiu ferramenta nova: mantém o que valia, sem ligar a nova nem perguntar outra vez */
+    escolha.vistas = (escolha.vistas || []).concat(novasPend); novasPend = []; salvar(escolha); fechar();
+  }
+  function nivel(n, semFoco) {
     caixa.querySelector('[data-n="1"]').hidden = n !== 1; caixa.querySelector('[data-n="2"]').hidden = n !== 2;
-    if (n === 2) {
-      ['metricas', 'marketing'].forEach(function (c) { caixa.querySelector('[data-c=' + c + ']').checked = !!(escolha && escolha[c]); });
-      caixa.querySelector('h2').focus({ preventScroll: true });
-    } else if (document.activeElement === document.body) caixa.querySelector('[data-a=abrir]').focus({ preventScroll: true });
+    caixa.setAttribute('aria-labelledby', 'bf-ck-' + n); caixa.scrollTop = 0;
+    caixa.querySelector('.bf-ck-x').setAttribute('aria-label', aberturaManual ? 'Fechar sem alterar' : n === 2 ? 'Voltar' : escolha ? 'Fechar e manter a escolha atual' : 'Fechar e seguir só com os necessários');
+    if (n === 2) ['metricas', 'marketing'].forEach(function (c) { caixa.querySelector('[data-c=' + c + ']').checked = !!(escolha && escolha[c]); });
+    if (!semFoco) caixa.querySelector('#bf-ck-' + n).focus({ preventScroll: true });
   }
   function mostrar(manual) {
-    if (!manual && (window.parent !== window || portal())) return;
+    /* as páginas de política ficam livres para leitura: ali a janela só abre pelo botão */
+    if (!manual && (window.parent !== window || portal() || /^\/(cookies|privacidade)(\.html)?$/.test(location.pathname))) return;
     config(); if (!caixa) montar();
-    caixa.hidden = false; document.documentElement.classList.add('bf-ck-on');
-    if (manual) { aberturaManual = document.activeElement; nivel(2); }
-    else { caixa.querySelector('[data-n="1"]').hidden = false; caixa.querySelector('[data-n="2"]').hidden = true; }
+    if (aberta) return;
+    aberturaManual = manual ? document.activeElement || document.body : null;
+    nivel(manual ? 2 : 1, true);
+    aberta = true; abertaEm = manual ? 0 : Date.now(); document.documentElement.classList.add('bf-ck-on');
+    if (caixa.showModal) caixa.showModal();
+    else { caixa.setAttribute('open', ''); caixa.setAttribute('role', 'dialog'); caixa.setAttribute('aria-modal', 'true'); caixa.classList.add('bf-ck-velho'); }
+    caixa.scrollTop = 0; caixa.querySelector(manual ? '#bf-ck-2' : '#bf-ck-1').focus({ preventScroll: true });
+  }
+  /* Primeiro o conteúdo, depois a pergunta: abre com 8 segundos de página visível ou 25% de rolagem, o que vier antes.
+     Espera a rolagem parar e não interrompe quem está vendo um filme, digitando ou com o menu aberto. */
+  var ESPERA = 8000, TRECHO = .25, relogio = null, abertaEm = 0;
+  function ocupado() {
+    var a = document.activeElement, h = document.documentElement;
+    return h.classList.contains('nav-open') || !!document.querySelector('dialog[open],[aria-modal="true"]:not([hidden]) iframe') || !!document.fullscreenElement ||
+      !!(a && (a.tagName === 'IFRAME' || a.isContentEditable || /^(TEXTAREA|SELECT)$/.test(a.tagName) || (a.tagName === 'INPUT' && !/^(checkbox|radio|button|submit|range)$/.test(a.type))));
+  }
+  function agendar() {
+    if (relogio || aberta) return;
+    var visto = 0, passo = 200, rolouEm = 0, pronto = false;
+    function rolou() {
+      rolouEm = Date.now(); var h = document.documentElement, t = h.scrollHeight - innerHeight;
+      if (t > 40 && scrollY / t >= TRECHO) pronto = true;
+    }
+    addEventListener('scroll', rolou, { passive: true });
+    relogio = setInterval(function () {
+      if (document.hidden) return;
+      visto += passo; if (visto >= ESPERA) pronto = true;
+      var resolvido = escolha && !novasPend.length;
+      if (!resolvido && (!pronto || Date.now() - rolouEm < 250 || ocupado())) return;
+      clearInterval(relogio); relogio = null; removeEventListener('scroll', rolou);
+      if (!resolvido) mostrar(false);
+    }, passo);
   }
   function fechar() {
-    if (!caixa || caixa.hidden) return;
-    caixa.hidden = true; document.documentElement.classList.remove('bf-ck-on');
+    if (!aberta) return;
+    aberta = false; if (caixa.close) caixa.close(); else caixa.removeAttribute('open');
+    document.documentElement.classList.remove('bf-ck-on');
     if (aberturaManual && aberturaManual.focus) aberturaManual.focus({ preventScroll: true }); aberturaManual = null;
   }
 
@@ -238,7 +305,7 @@
     document.addEventListener('click', function (ev) { if (ev.target.closest && ev.target.closest('[data-bf-cookies]')) mostrar(true); });
     addEventListener('storage', function (ev) { if (ev.key === K) { escolha = ler(); if (escolha) { fechar(); aplicar(); } } });
     if (escolha) { aplicar(); registrar(); }
-    else { limpar({ metricas: false, marketing: false }); setTimeout(function () { if (!escolha) mostrar(false); }, 700); }
+    else { limpar({ metricas: false, marketing: false }); agendar(); }
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
 })();
