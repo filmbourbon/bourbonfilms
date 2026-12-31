@@ -280,7 +280,9 @@ service cloud.firestore {
           && (r.dia == diaDe(request.time - duration.value(3, 'h')) || r.dia == diaDe(request.time - duration.value(190, 'm')))
           && ((r.d == 'tot' && r.k in ['visitas', 'paginas'])
             || (r.d == 'dv' && r.k in ['celular', 'tablet', 'computador'])
-            || (r.d in ['pg', 'or', 'cp', 'rg'] && r.k.matches('^[a-z0-9-]{1,40}$')))
+            || (r.d == 'ac' && r.k in ['whatsapp', 'filme', 'briefing-aberto', 'pedido-enviado', 'email'])
+            || (r.d == 'fi' && r.k.matches('^[A-Za-z0-9_-]{1,40}$'))
+            || (r.d in ['pg', 'en', 'or', 'rf', 'cp', 'rg'] && r.k.matches('^[a-z0-9-]{1,40}$')))
           && id == string(r.dia) + '_' + r.d + '_' + r.k;
       }
       allow create: if contagem() && request.resource.data.n == 1;

@@ -465,7 +465,7 @@ body.cc{min-height:100svh;color:var(--text);-webkit-font-smoothing:antialiased}
 .in-funil{display:grid;gap:8px}
 .in-funil div{display:grid;grid-template-columns:1fr auto auto;gap:4px 10px;align-items:center;font-size:.875rem}
 .in-funil small{color:var(--text-3);min-width:48px;text-align:right}
-.in-funil+.cc-note{margin-top:12px}.in-tres .in-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}@media (max-width:600px){.in-tres .in-kpis{grid-template-columns:1fr}}
+.in-funil+.cc-note{margin-top:12px}.in-tres .in-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.in-quatro .in-kpis{grid-template-columns:repeat(4,minmax(0,1fr))}@media (max-width:900px){.in-quatro .in-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}.cc-split>.cc-panel+.cc-panel{margin-top:0}@media (max-width:600px){.in-tres .in-kpis{grid-template-columns:1fr}}
 .in-det{margin:26px 0 12px;font-size:1.0625rem}.in-tres .in-kpi b{font-size:2.25rem}
 .in-funil i{grid-column:1/-1;height:6px;border-radius:3px;background:var(--fill);position:relative;overflow:hidden}
 .in-funil i::after{content:"";position:absolute;inset:0 auto 0 0;width:var(--w);background:var(--gold);border-radius:3px}
@@ -3275,14 +3275,15 @@ const diaNum = (ms) => { const d = new Date(ms); return d.getFullYear() * 10000 
 async function audienciaEntre(ini, fim) {
   const a = diaNum(ini), b = diaNum(fim), chave = `au-${a}-${b}`; if (S.cache[chave]) return S.cache[chave];
   const docs = await lerPeriodo('audiencia', 'dia', a, b);
-  const r = { tot: {}, pg: {}, or: {}, cp: {}, rg: {}, dv: {}, desde: 0 };
+  const r = { tot: {}, pg: {}, en: {}, or: {}, rf: {}, cp: {}, rg: {}, dv: {}, ac: {}, fi: {}, desde: 0 };
   docs.forEach(x => { const e = x.data(); if (!r[e.d] || typeof e.d !== 'string') return; r[e.d][e.k] = (r[e.d][e.k] || 0) + (Number(e.n) || 0); if (!r.desde || e.dia < r.desde) r.desde = e.dia; });
   return (S.cache[chave] = r);
 }
 const REGIAO = { 'pb-ce-rn-pi-ma': 'PB, CE, RN, PI e MA', pe: 'Pernambuco', 'al-se': 'Alagoas e Sergipe', ba: 'Bahia', 'sul-sudeste-go-df': 'Sul, Sudeste, GO e DF', 'pa-ap': 'Pará e Amapá', to: 'Tocantins', 'am-rr-ro-ac': 'AM, RR, RO e AC', 'mt-ms': 'Mato Grosso e MS', 'exterior-americas': 'Exterior, Américas', 'exterior-europa': 'Exterior, Europa', 'exterior-outros': 'Exterior, outros', desconhecida: 'Não informada' };
 const APARELHO = { celular: 'Celular', tablet: 'Tablet', computador: 'Computador' };
 const nomeAud = (k) => k === 'inicio' ? 'Página inicial' : k === 'pagina-inexistente' ? 'Endereço que não existe' : nomePag('/' + k + '.html').replace(/^\/(.*)\.html$/, '$1');
-function painelAudiencia(A, ant) {
+const ACAO = { whatsapp: 'Cliques no WhatsApp', filme: 'Filmes abertos', 'briefing-aberto': 'Briefings abertos', 'pedido-enviado': 'Pedidos enviados', email: 'Cliques no e-mail' };
+function painelAudiencia(A, ant, nomeFilme) {
   if (!A) return '<section class="cc-panel"><h3>Todo o público</h3><p class="cc-note">Contagem ainda não disponível: as regras do Firestore precisam ser publicadas.</p></section>';
   const v = A.tot.visitas || 0, p = A.tot.paginas || 0, va = ant?.tot.visitas || 0;
   const barras = (o, nome, vazio, max = 6) => { const l = Object.entries(o).sort((a, b) => b[1] - a[1]), t = l.reduce((s, x) => s + x[1], 0), m = Math.max(1, ...l.map(x => x[1])); return l.length ? `<div class="in-funil">${l.slice(0, max).map(([k, n]) => `<div><span>${esc(nome(k))}</span><b>${NF.format(n)}</b><small>${pct(n, t)}</small><i style="--w:${Math.max(2, n / m * 100)}%"></i></div>`).join('')}</div>` : `<p class="cc-note">${vazio}</p>`; };
@@ -3295,6 +3296,14 @@ function painelAudiencia(A, ant) {
     <div class="cc-cols cc-split">
       <section class="cc-panel"><h3>De onde chegam</h3>${barras(A.or, nomeCanal, 'Sem visitas no período.')}</section>
       <section class="cc-panel"><h3>Páginas mais vistas</h3>${barras(A.pg, nomeAud, 'Sem visitas no período.')}</section>
+    </div>
+    <div class="cc-cols cc-split">
+      <section class="cc-panel"><h3>Interesse</h3>${barras(A.ac, k => ACAO[k] || k, 'Nenhuma interação no período.')}<p class="cc-note">Quantidade de cliques, e não de pessoas. Clique no WhatsApp é interesse: não prova que a conversa começou.</p></section>
+      <section class="cc-panel"><h3>Trabalhos mais assistidos</h3>${barras(A.fi, nomeFilme, 'Nenhum filme aberto no período.')}</section>
+    </div>
+    <div class="cc-cols cc-split">
+      <section class="cc-panel"><h3>Por onde entram</h3>${barras(A.en, nomeAud, 'Sem visitas no período.')}</section>
+      <section class="cc-panel"><h3>Sites que trazem visitas</h3>${barras(A.rf, k => k.replace(/-/g, '.'), 'Nenhuma visita vinda de outro site no período.')}</section>
     </div>
     <div class="cc-cols cc-split">
       <section class="cc-panel"><h3>Região aproximada</h3>${barras(A.rg, k => REGIAO[k] || k, 'Sem visitas no período.')}<p class="cc-note">Pelo fuso horário do aparelho. Computadores costumam aparecer como Sul e Sudeste mesmo estando em outro estado.</p></section>
@@ -3312,7 +3321,7 @@ const NOME_PAG = { '/': 'Página inicial', '/index.html': 'Página inicial', '/p
 const nomePag = (p) => NOME_PAG[p] || p;
 const PAG_SERVICO = ['/publicidade.html', '/esportes.html', '/institucional.html', '/ativacoes-de-marca.html', '/bourbon-cultural.html'];
 /* leitura simples: quatro perguntas, cada número com a sua fonte */
-function resumoSimples({ ext, pedsP, linhas, nomeFilme, cons, comercial }) {
+function resumoSimples({ ext, pedsP, linhas, nomeFilme, cons, comercial, clientes }) {
   const vs = ext.filter(e => e.t === 'view'), sess = (l) => new Set(l.map(e => e.s).filter(Boolean));
   const visitas = sess(vs).size, inter = sess(ext.filter(e => ['whatsapp', 'filme', 'montar_abriu', 'contato', 'identificacao', 'envio'].includes(e.t))).size;
   const recebidos = pedsP.filter(p => p.status !== 'identificado').length, soContato = pedsP.length - recebidos;
@@ -3325,10 +3334,11 @@ function resumoSimples({ ext, pedsP, linhas, nomeFilme, cons, comercial }) {
   vs.forEach(e => { if (!e.s) return; const n = nomePag(e.p); (porPag[n] = porPag[n] || new Set()).add(e.s); });
   const pags = Object.entries(porPag).map(([n, s]) => { const a = [...s].filter(x => agiu.has(x)).length; return [n, a, `${pct(a, s.size)} de ${NF.format(s.size)}`]; }).filter(x => x[1]).sort((a, b) => b[1] - a[1]);
   const total = cons ? cons.length : 0, n = (a) => cons.filter(c => c.acao === a).length;
-  return `<section class="cc-panel in-tres"><h3>Em uma linha</h3><div class="in-kpis">
+  return `<section class="cc-panel in-tres in-quatro"><h3>Em uma linha</h3><div class="in-kpis">
       <div class="in-kpi"><span>1. Visitaram</span><b>${NF.format(visitas)}</b><small>visitas medidas</small></div>
       <div class="in-kpi"><span>2. Interagiram</span><b>${NF.format(inter)}</b><small>assistiram, clicaram no WhatsApp ou abriram o briefing</small></div>
-      <div class="in-kpi"><span>3. Viraram contato</span><b>${comercial ? NF.format(recebidos) : '·'}</b><small>${comercial ? `pedidos recebidos${soContato ? `, mais ${NF.format(soContato)} que deixaram contato sem enviar` : ''}` : 'sem permissão para ver pedidos'}</small></div></div>
+      <div class="in-kpi"><span>3. Viraram contato</span><b>${comercial ? NF.format(recebidos) : '·'}</b><small>${comercial ? `pedidos recebidos${soContato ? `, mais ${NF.format(soContato)} que deixaram contato sem enviar` : ''}` : 'sem permissão para ver pedidos'}</small></div>
+      <div class="in-kpi"><span>4. Viraram cliente</span><b>${comercial ? NF.format(clientes) : '·'}</b><small>${comercial ? 'propostas aceitas no período' : 'sem permissão para ver propostas'}</small></div></div>
       <p class="cc-note">Clique no WhatsApp é interação: não prova que a conversa começou. Contato é só o que chegou de verdade em Pedidos, incluindo os cadastrados à mão. Os contatos incluem quem recusou métricas, então podem passar das visitas medidas.</p></section>
     <div class="cc-cols cc-split">
       <section class="cc-panel"><h3>Como as pessoas encontram a Bourbon</h3>${barras(linhas.filter(l => l[1].sessoes).map(([c, l]) => [nomeCanal(c), l.sessoes]).sort((a, b) => b[1] - a[1]), 'Sem visitas medidas no período.')}</section>
@@ -3395,7 +3405,7 @@ modulo({
       const etapas = {}; ext.filter(e => e.t === 'etapa').forEach(e => { etapas[e.x] = etapas[e.x] || new Set(); etapas[e.x].add(e.s || Math.random()); });
       const funil = [['Abriram o configurador', R.iniciados], ['Se identificaram', R.ident], ...[2, 3, 4, 5, 6].map(n => [n === 6 ? 'Chegaram à revisão' : `Chegaram à etapa ${n - 1} de 4`, etapas[n]?.size || 0]), ['Enviaram o briefing', R.envios]];
       const comercial = pode('crm');
-      $('#in-c').innerHTML = `${painelAudiencia(aud, audAnt)}${resumoSimples({ ext, pedsP, linhas, nomeFilme, cons, comercial })}
+      $('#in-c').innerHTML = `${painelAudiencia(aud, audAnt, nomeFilme)}${resumoSimples({ ext, pedsP, linhas, nomeFilme, cons, comercial, clientes: aprov.length })}
         <div class="in-kpis">${kpi('Visualizações de página', R.views, RA.views)}${kpi('Sessões', R.sessoes, RA.sessoes)}${kpi('Visitantes estimados', R.novos, RA.novos, 'Navegadores vistos pela primeira vez. Estimativa.')}${kpi('Briefings iniciados', R.iniciados, RA.iniciados)}${kpi('Orçamentos solicitados', R.envios, RA.envios)}${comercial ? kpi('Propostas enviadas', propsP.length) + kpi('Projetos aprovados', aprov.length) + kpi('Receita contratada', receita ? BRL.format(receita) : '·', null, 'Soma das propostas aceitas com valor registrado.') : ''}</div>
         <p class="in-int">${comInterno ? 'Incluindo' : 'Excluído das métricas'}: <b>${NF.format(new Set(internos.map(e => e.s)).size)} sessões internas</b> (${NF.format(internos.length)} eventos de teste e da equipe).</p>
         <section class="cc-panel"><h3>Sessões por dia</h3>${barrasDia(serie)}<div class="in-eixo"><span>${esc(serie[0]?.r || '')}</span><span>${esc(serie[serie.length - 1]?.r || '')}</span></div></section>
@@ -4362,7 +4372,7 @@ modulo({
     add('Web3Forms (aviso por e-mail)', 'Configurado', 'ok', 'Cada pedido do site também chega por e-mail, mesmo se o banco falhar.', 'Gratuito até 250 envios por mês.', 'https://web3forms.com');
 let med = {}; try { const m = await S.F.getDoc(docRef('site', 'medicao')); if (m.exists()) med = m.data(); } catch {}
     const pxOn = med.pixelAtivo !== false;
-    add('Contagem anônima de visitas', 'Ligada', 'ok', 'Soma visitas, páginas, canal, campanha, região e aparelho de todo o público, sem cookies e sem identificar ninguém. Veja em Inteligência comercial.', 'Gratuito (usa a cota do Firebase).');
+    add('Contagem anônima de visitas', 'Ligada', 'ok', 'Soma visitas, páginas, origem, campanha, região, aparelho e cliques de todo o público, sem cookies e sem identificar ninguém. Veja em Inteligência comercial.', 'Gratuito (usa a cota do Firebase).');
     add('Meta Pixel', pxOn ? 'Só com consentimento' : 'Desligado', pxOn ? 'ok' : 'mute', 'ID 880805848416367. Carrega apenas para quem autoriza marketing. Mede visita, clique de contato e pedido enviado, e serve para remarketing.', 'Gratuito.', 'https://business.facebook.com/events_manager2');
     add('Google Analytics 4', med.ga4 ? 'Só com consentimento' : 'Não conectado', med.ga4 ? 'ok' : 'mute', med.ga4 ? `ID ${med.ga4}. Carrega apenas para quem autoriza métricas.` : 'Pronto para ligar. Crie a propriedade no Google Analytics e cole o ID abaixo.', 'Gratuito.', 'https://analytics.google.com/');
     add('Google Ads', med.ads ? 'Só com consentimento' : 'Não conectado', med.ads ? 'ok' : 'mute', med.ads ? `ID ${med.ads}. Carrega apenas para quem autoriza marketing.` : 'Pronto para quando houver campanha. Nada é carregado até você colar o ID.', 'Gratuito. Os anúncios são pagos ao Google.', 'https://ads.google.com/');
