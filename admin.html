@@ -3256,18 +3256,27 @@ const ORIGEM_MANUAL = { whatsapp: 'whatsapp', indicacao: 'indicacao', instagram:
 const canalPedido = (p, modo) => p.atribuicao?.[modo]?.canal || ORIGEM_MANUAL[p.origem] || 'desconhecida';
 const nomeCanal = (c) => CANAIS[c] || c;
 const pct = (a, b) => b ? (a / b * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + '%' : '·';
+/* o Firestore aceita no máximo 10.000 registros por leitura: lê em páginas de 5.000, até 20.000 */
+async function lerPeriodo(nome, campo, a, b) {
+  const F = S.F; let docs = [], ult = null;
+  for (let i = 0; i < 4; i++) {
+    const sn = await F.getDocs(F.query(col(nome), F.where(campo, '>=', a), F.where(campo, '<', b), F.orderBy(campo), ...(ult ? [F.startAfter(ult)] : []), F.limit(5000)));
+    docs = docs.concat(sn.docs); if (sn.docs.length < 5000) break; ult = sn.docs[sn.docs.length - 1];
+  }
+  return docs;
+}
 async function eventosEntre(ini, fim) {
   const F = S.F, chave = `ev-${ini}-${fim}`; if (S.cache[chave]) return S.cache[chave];
-  const sn = await F.getDocs(F.query(col('eventos'), F.where('em', '>=', F.Timestamp.fromMillis(ini)), F.where('em', '<', F.Timestamp.fromMillis(fim)), F.limit(20000)));
-  return (S.cache[chave] = sn.docs.map(d => d.data()));
+  const docs = await lerPeriodo('eventos', 'em', F.Timestamp.fromMillis(ini), F.Timestamp.fromMillis(fim));
+  return (S.cache[chave] = docs.map(d => d.data()));
 }
 /* contagem anônima: totais por dia, sem registro por pessoa. Inclui quem recusou cookies ou ainda não escolheu */
 const diaNum = (ms) => { const d = new Date(ms); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); };
 async function audienciaEntre(ini, fim) {
-  const F = S.F, a = diaNum(ini), b = diaNum(fim), chave = `au-${a}-${b}`; if (S.cache[chave]) return S.cache[chave];
-  const sn = await F.getDocs(F.query(col('audiencia'), F.where('dia', '>=', a), F.where('dia', '<', b), F.limit(20000)));
+  const a = diaNum(ini), b = diaNum(fim), chave = `au-${a}-${b}`; if (S.cache[chave]) return S.cache[chave];
+  const docs = await lerPeriodo('audiencia', 'dia', a, b);
   const r = { tot: {}, pg: {}, or: {}, cp: {}, rg: {}, dv: {}, desde: 0 };
-  sn.docs.forEach(x => { const e = x.data(); if (!r[e.d] || typeof e.d !== 'string') return; r[e.d][e.k] = (r[e.d][e.k] || 0) + (Number(e.n) || 0); if (!r.desde || e.dia < r.desde) r.desde = e.dia; });
+  docs.forEach(x => { const e = x.data(); if (!r[e.d] || typeof e.d !== 'string') return; r[e.d][e.k] = (r[e.d][e.k] || 0) + (Number(e.n) || 0); if (!r.desde || e.dia < r.desde) r.desde = e.dia; });
   return (S.cache[chave] = r);
 }
 const REGIAO = { 'pb-ce-rn-pi-ma': 'PB, CE, RN, PI e MA', pe: 'Pernambuco', 'al-se': 'Alagoas e Sergipe', ba: 'Bahia', 'sul-sudeste-go-df': 'Sul, Sudeste, GO e DF', 'pa-ap': 'Pará e Amapá', to: 'Tocantins', 'am-rr-ro-ac': 'AM, RR, RO e AC', 'mt-ms': 'Mato Grosso e MS', 'exterior-americas': 'Exterior, Américas', 'exterior-europa': 'Exterior, Europa', 'exterior-outros': 'Exterior, outros', desconhecida: 'Não informada' };
@@ -3296,8 +3305,8 @@ function painelAudiencia(A, ant) {
 }
 async function consentimentosEntre(ini, fim) {
   const F = S.F, chave = `ck-${ini}-${fim}`; if (S.cache[chave]) return S.cache[chave];
-  const sn = await F.getDocs(F.query(col('consentimentos'), F.where('em', '>=', F.Timestamp.fromMillis(ini)), F.where('em', '<', F.Timestamp.fromMillis(fim)), F.limit(20000)));
-  return (S.cache[chave] = sn.docs.map(d => d.data()));
+  const docs = await lerPeriodo('consentimentos', 'em', F.Timestamp.fromMillis(ini), F.Timestamp.fromMillis(fim));
+  return (S.cache[chave] = docs.map(d => d.data()));
 }
 const NOME_PAG = { '/': 'Página inicial', '/index.html': 'Página inicial', '/publicidade.html': 'Publicidade', '/esportes.html': 'Esportes', '/institucional.html': 'Institucional', '/ativacoes-de-marca.html': 'Ativações de marca', '/bourbon-cultural.html': 'Bourbon Cultural', '/montar-projeto.html': 'Monte seu projeto', '/briefing.html': 'Briefing', '/diario.html': 'Diário de Produção', '/link.html': 'Links do Instagram', '/cabras-do-sol.html': 'Cabras do Sol', '/de-nada-em-nada-tudo.html': 'De Nada em Nada, Tudo', '/captador-de-recursos.html': 'Captador de recursos', '/trabalhe-conosco.html': 'Trabalhe conosco', '/cookies.html': 'Cookies', '/privacidade.html': 'Privacidade' };
 const nomePag = (p) => NOME_PAG[p] || p;
