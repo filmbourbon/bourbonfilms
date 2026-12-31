@@ -226,7 +226,10 @@
     '.bf-ck i::after{content:"";position:absolute;left:3px;top:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:transform .2s}' +
     '.bf-ck input:checked+i{background:#F5A020}.bf-ck input:checked+i::after{transform:translateX(20px)}' +
     '@media (max-width:600px){.bf-ck{border-radius:26px;max-height:calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}.bf-ck-f{height:190px}.bf-ck-c{padding:24px 20px 20px}.bf-ck [data-n="1"] h2{font-size:21px}.bf-ck-b{margin-top:20px}.bf-ck [data-n="1"] .bf-ck-b{grid-template-columns:1fr}.bf-ck label,.bf-ck-l{padding:12px 0}.bf-ck [data-n="2"] h2{font-size:23px}.bf-ck .bf-ck-g{padding:0 6px;font-size:15px;min-height:48px;letter-spacing:-.02em}.bf-ck [data-n="2"] .bf-ck-b{gap:8px;margin-top:8px;padding:10px 0 16px}}' +
+    '@media (max-width:600px) and (max-height:620px){.bf-ck-f{height:130px}.bf-ck-c{padding-bottom:16px}.bf-ck .bf-ck-a{margin-top:10px}.bf-ck [data-n="1"] button:not(.bf-ck-x){min-height:48px}.bf-ck-b{gap:8px;margin-top:16px}}' +
+    '@media (min-width:601px) and (max-height:480px){.bf-ck .bf-ck-a{margin-top:10px}.bf-ck-b{margin-top:14px}.bf-ck-c{padding-bottom:16px}}' +
     '@media (max-height:560px){.bf-ck-f{display:none}.bf-ck-f+.bf-ck-c{padding-top:24px}.bf-ck [data-n="1"] h2{padding-right:44px}}' +
+    '.bf-ck .bf-ck-a{margin-top:16px;text-align:center}.bf-ck-a a{white-space:nowrap}' +
     '.bf-ck .bf-ck-n{margin-top:2px;padding-top:12px;border-top:1px solid rgba(255,255,255,.12)}.bf-ck [data-n="2"] .bf-ck-c{padding-bottom:0}.bf-ck [data-n="2"] .bf-ck-b{position:sticky;bottom:0;margin:14px 0 0;padding:12px 0 22px;background:#161617}.bf-ck .bf-ck-g{white-space:nowrap}' +
     '.bf-ck-pref{-webkit-appearance:none;appearance:none;background:none;border:0;padding:0;font:inherit;letter-spacing:inherit;color:inherit;cursor:pointer;text-align:left}.bf-ck-pref:hover{text-decoration:underline}.bf-ck-pref:focus-visible{outline:2px solid #F5A020;outline-offset:3px;border-radius:3px}' +
     '@media (prefers-reduced-motion:reduce){.bf-ck[open],.bf-ck::backdrop{animation:none}.bf-ck *,.bf-ck i::after{transition:none!important}.bf-ck button:active{transform:none}}' +
@@ -240,7 +243,7 @@
     caixa.innerHTML =
       '<div data-n="1"><div class="bf-ck-f"><img src="/assets/img/bastidores/b05.webp" width="900" height="599" alt="" decoding="async"></div>' +
       '<div class="bf-ck-c"><h2 id="bf-ck-1" tabindex="-1" autofocus>Utilizamos cookies para melhorar sua experiência e medir nossa audiência.</h2>' +
-      '<div class="bf-ck-b"><button type="button" data-a="todos">Aceitar todos</button><button type="button" data-a="necessarios">Apenas necessários</button><button type="button" class="bf-ck-t" data-a="abrir">Personalizar</button></div></div></div>' +
+      '<div class="bf-ck-b"><button type="button" data-a="todos">Aceitar todos</button><button type="button" data-a="necessarios">Apenas necessários</button><button type="button" class="bf-ck-t" data-a="abrir">Personalizar</button></div><p class="bf-ck-m bf-ck-a">“Aceitar todos” inclui anúncios. <a href="/cookies.html">Política de cookies</a></p></div></div>' +
       '<div data-n="2" hidden><div class="bf-ck-c"><h2 id="bf-ck-2" tabindex="-1">Preferências de cookies</h2>' +
       '<fieldset aria-labelledby="bf-ck-2">' +
       '<div class="bf-ck-l"><b>Necessários</b><em>Sempre ativos</em><span>Fazem o site, os formulários e a área do cliente funcionarem.</span></div>' +
