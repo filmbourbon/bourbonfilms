@@ -1,5 +1,6 @@
 /* Bourbon Films | cookies, consentimento e medição opcional.
    Nada opcional é gravado no aparelho nem carregado de terceiros antes de a pessoa autorizar.
+   A contagem de visitas soma totais no banco, sem cookie, sem código por pessoa e sem ligar uma página à outra. Dá para desligar.
    Três grupos: necessários (sempre), métricas (medição própria e GA4) e marketing (Meta Pixel e Google Ads).
    GA4 e Google Ads só existem se um identificador for salvo na Central Bourbon, em Integrações. */
 (function () {
@@ -138,6 +139,47 @@
     salvar(escolha); novasPend = []; fechar(); aplicar(); registrar();
   }
 
+  /* ---------- contagem anônima de visitas ----------
+     Soma 1 em totais do dia (páginas, canal, campanha, região pelo fuso horário, tipo de aparelho). Nada é gravado no aparelho,
+     não existe identificador e um acesso não pode ser ligado a outro. Por isso conta visitas, e não pessoas.
+     Não roda em aparelho da equipe, robô, área do cliente, com sinal de privacidade do navegador ou se a pessoa desligou. */
+  var SEM = 'bf-sem-contagem';
+  function contagemDesligada() { try { return localStorage.getItem(SEM) === '1'; } catch (e) { return false; } }
+  function slug(v) { return String(v || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40).replace(/-$/, ''); }
+  /* mesma tabela de canais do site.js */
+  function canal(q, ref) {
+    var g = function (n) { return (q.get(n) || '').toLowerCase(); }, s = g('utm_source'), m = g('utm_medium');
+    if (g('gclid') || (/google/.test(s) && /cpc|ppc|paid|ads/.test(m))) return 'google-ads';
+    if (g('ref')) return 'indicacao';
+    if (s) return /insta|^ig$/.test(s) ? 'instagram' : /face|^fb$|meta/.test(s) ? 'facebook' : /youtube|^yt$/.test(s) ? 'youtube' : /whats|^wa$/.test(s) ? 'whatsapp' : /mail|newsletter/.test(s) || /e-?mail/.test(m) ? 'email' : /google/.test(s) ? 'google' : /parceir|partner/.test(s + m) ? 'parceiro' : 'campanha';
+    if (g('fbclid')) return 'facebook';
+    if (!ref) return 'direto';
+    return /(^|\.)instagram\.com$/.test(ref) ? 'instagram' : /(^|\.)google\.[a-z.]+$/.test(ref) ? 'google' : /(^|\.)(facebook\.com|fb\.com|fb\.me)$/.test(ref) ? 'facebook' : /(^|\.)(youtube\.com|youtu\.be)$/.test(ref) ? 'youtube' : /whatsapp|(^|\.)wa\.me$/.test(ref) ? 'whatsapp' : /mail\.|outlook|gmail/.test(ref) ? 'email' : /bing\.|duckduckgo|yahoo|ecosia|search\.brave/.test(ref) ? 'busca-outros' : /linkedin/.test(ref) ? 'linkedin' : 'site-externo';
+  }
+  function regiao() {
+    var f = ''; try { f = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
+    var c = f.split('/').pop(), M = { Fortaleza: 'pb-ce-rn-pi-ma', Recife: 'pe', Noronha: 'pe', Maceio: 'al-se', Bahia: 'ba', Sao_Paulo: 'sul-sudeste-go-df', Belem: 'pa-ap', Santarem: 'pa-ap', Araguaina: 'to', Manaus: 'am-rr-ro-ac', Boa_Vista: 'am-rr-ro-ac', Porto_Velho: 'am-rr-ro-ac', Rio_Branco: 'am-rr-ro-ac', Eirunepe: 'am-rr-ro-ac', Cuiaba: 'mt-ms', Campo_Grande: 'mt-ms' };
+    return M[c] || (/^America\//.test(f) ? 'exterior-americas' : /^Europe\//.test(f) || f === 'Atlantic/Madeira' || f === 'Atlantic/Azores' ? 'exterior-europa' : f && f !== 'UTC' ? 'exterior-outros' : 'desconhecida');
+  }
+  function contar() {
+    if (portal() || interno() || contagemDesligada() || window.parent !== window || navigator.webdriver || /bot|crawl|spider|headless|lighthouse|preview/i.test(navigator.userAgent) || navigator.globalPrivacyControl || navigator.doNotTrack === '1' || !/(^|\.)bourbonfilms\.com\.br$/.test(location.hostname)) return;
+    var nav = (performance.getEntriesByType('navigation')[0] || {}).type || 'navigate', ref = '';
+    try { if (document.referrer) ref = new URL(document.referrer).hostname.replace(/^www\./, ''); } catch (e) {}
+    var pg = /não encontrada/i.test(document.title) ? 'pagina-inexistente' : slug(location.pathname.replace(/\.html$/, '').replace(/^\/index$/, '/')) || 'inicio';
+    var l = [['tot', 'paginas'], ['pg', pg]];
+    /* visita: chegada de fora do site. Recarregar, voltar ou trocar de página aqui dentro não conta como outra */
+    if (nav === 'navigate' && ref !== location.hostname.replace(/^www\./, '')) {
+      var q = new URLSearchParams(location.search), bruta = q.get('utm_campaign') || '', cp = bruta.indexOf('@') < 0 && !/\d{7}/.test(bruta) ? slug(bruta) : '';
+      l.push(['tot', 'visitas'], ['or', canal(q, ref)], ['rg', regiao()], ['dv', Math.min(screen.width, screen.height) < 600 ? 'celular' : navigator.maxTouchPoints > 1 && Math.min(screen.width, screen.height) < 1100 ? 'tablet' : 'computador']);
+      if (cp) l.push(['cp', cp]);
+    }
+    var d = new Date(Date.now() - 108e5), dia = d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate(); /* dia de Brasília */
+    fetch(API + ':commit?key=' + CHAVE, {
+      method: 'POST', keepalive: true, credentials: 'omit', referrerPolicy: 'origin', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ writes: l.map(function (x) { return { update: { name: API.split('/v1/')[1] + '/audiencia/' + dia + '_' + x[0] + '_' + x[1], fields: { dia: campo(dia), d: campo(x[0]), k: campo(x[1]) } }, updateMask: { fieldPaths: ['dia', 'd', 'k'] }, updateTransforms: [{ fieldPath: 'n', increment: { integerValue: '1' } }] }; }) })
+    }).catch(function () {});
+  }
+
   /* ---------- eventos repassados às ferramentas autorizadas (nunca com dados pessoais) ---------- */
   var MAPA = { whatsapp: ['Contact', 'clique_whatsapp'], filme: [null, 'filme_iniciado'], montar_abriu: [null, 'briefing_aberto'], envio: ['Lead', 'generate_lead'], contato: ['Contact', 'clique_email'] };
   function evento(t, x) {
@@ -149,7 +191,7 @@
 
   /* ---------- janela de escolha ----------
      Janela modal nativa: o fundo fica inerte e o foco não escapa. Fechar no X ou no Esc vale como "apenas necessários". */
-  var CSS = '.bf-ck{position:fixed;inset:0;margin:auto;width:min(480px,calc(100vw - 40px));height:fit-content;max-width:none;max-height:calc(100dvh - 48px);overflow:auto;overscroll-behavior:contain;box-sizing:border-box;padding:0;border:1px solid rgba(255,255,255,.16);border-radius:28px;background:#161617;color:#F5F5F7;color-scheme:dark;box-shadow:0 40px 120px -20px #000;font:400 17px/1.47 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;letter-spacing:-.015em;text-align:left}' +
+  var CSS = '.bf-ck{position:fixed;inset:0;margin:auto;width:min(500px,calc(100vw - 32px));height:fit-content;max-width:none;max-height:calc(100dvh - 48px);overflow:auto;overscroll-behavior:contain;box-sizing:border-box;padding:0;border:1px solid rgba(255,255,255,.16);border-radius:28px;background:#161617;color:#F5F5F7;color-scheme:dark;box-shadow:0 40px 120px -20px #000;font:400 17px/1.47 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;letter-spacing:-.015em;text-align:left}' +
     '.bf-ck:not([open]),.bf-ck [hidden]{display:none!important}' +
     '.bf-ck[open]{animation:bfck .6s cubic-bezier(.22,1,.36,1)}' +
     '.bf-ck::backdrop{background:rgba(0,0,0,.55);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);animation:bfckf .6s ease-out}' +
@@ -157,13 +199,13 @@
     '@keyframes bfck{from{opacity:0;transform:translateY(20px) scale(.98)}}@keyframes bfckf{from{opacity:0}}' +
     '.bf-ck-on{overflow:hidden;scrollbar-gutter:stable}' +
     '.bf-ck *{box-sizing:border-box}.bf-ck p,.bf-ck h2,.bf-ck fieldset{margin:0;padding:0;border:0}' +
-    '.bf-ck-f{position:relative;height:270px;overflow:hidden;background:#0A0A0A}' +
-    '.bf-ck-f img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 12%}' +
+    '.bf-ck-f{position:relative;height:210px;overflow:hidden;background:#0A0A0A}' +
+    '.bf-ck-f img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 14%}' +
     '.bf-ck-f::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(22,22,23,.05) 30%,rgba(22,22,23,.7) 78%,#161617)}' +
     '.bf-ck-c{padding:28px 32px 28px}.bf-ck-f+.bf-ck-c{padding-top:8px}' +
     '.bf-ck h2{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;font-size:30px;font-weight:600;line-height:1.14;letter-spacing:-.022em;color:#F5F5F7;text-wrap:balance}' +
-    '.bf-ck h2:focus{outline:none}.bf-ck [data-n="1"] h2{font-size:23px;line-height:1.25;letter-spacing:-.018em}.bf-ck [data-n="1"] .bf-ck-m{margin-top:16px;text-align:center}' +
-    '.bf-ck p{margin-top:12px;color:#D2D2D7;text-wrap:pretty}.bf-ck .bf-ck-m{font-size:14px;line-height:1.5;color:#A1A1A6}' +
+    '.bf-ck h2:focus{outline:none}' +
+    '.bf-ck p{margin-top:12px;color:#D2D2D7;text-wrap:pretty}.bf-ck [data-n="1"] h2{font-size:24px;line-height:1.25;letter-spacing:-.018em}.bf-ck .bf-ck-m{font-size:14px;line-height:1.5;color:#A1A1A6}' +
     '.bf-ck a{color:#F5F5F7;text-decoration:underline;text-underline-offset:3px;text-decoration-color:rgba(255,255,255,.4);border-radius:3px}' +
     '.bf-ck-b{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:22px}' +
     '.bf-ck button{-webkit-appearance:none;appearance:none;min-height:52px;padding:0 16px;border:0;border-radius:999px;background:#F5F5F7;color:#000;font:600 17px/1.2 inherit;font-family:inherit;letter-spacing:-.015em;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:background-color .15s,transform .15s}' +
@@ -171,6 +213,7 @@
     '.bf-ck button:focus-visible,.bf-ck a:focus-visible,.bf-ck input:focus-visible+i{outline:3px solid #F5A020;outline-offset:3px}' +
     '.bf-ck .bf-ck-t{grid-column:1/-1;background:rgba(255,255,255,.1);color:#F5F5F7;font-weight:500}.bf-ck .bf-ck-t:hover{background:rgba(255,255,255,.18)}' +
     '.bf-ck .bf-ck-s{grid-column:1/-1}.bf-ck .bf-ck-g{background:rgba(255,255,255,.1);color:#F5F5F7;font-weight:500}.bf-ck .bf-ck-g:hover{background:rgba(255,255,255,.18)}' +
+    '.bf-ck .bf-ck-d{min-height:44px;padding:0 16px;background:rgba(255,255,255,.1);color:#F5F5F7;font-weight:500;font-size:15px}.bf-ck .bf-ck-d:hover{background:rgba(255,255,255,.18)}' +
     '.bf-ck .bf-ck-x{position:absolute;z-index:1;top:14px;right:14px;width:44px;min-height:44px;padding:0;display:grid;place-items:center;background:rgba(22,22,23,.78);color:#F5F5F7}.bf-ck .bf-ck-x:hover{background:#3A3A3C}' +
     '.bf-ck-x svg{width:16px;height:16px;stroke:currentColor;stroke-width:2;stroke-linecap:round;fill:none}' +
     '.bf-ck [data-n="2"] h2{font-size:26px;padding-right:52px}' +
@@ -182,9 +225,9 @@
     '.bf-ck i{width:52px;height:32px;border-radius:999px;background:#6E6E73;position:relative;transition:background-color .2s}' +
     '.bf-ck i::after{content:"";position:absolute;left:3px;top:3px;width:26px;height:26px;border-radius:50%;background:#fff;transition:transform .2s}' +
     '.bf-ck input:checked+i{background:#F5A020}.bf-ck input:checked+i::after{transform:translateX(20px)}' +
-    '@media (max-width:600px){.bf-ck{width:calc(100vw - 32px);max-height:calc(100dvh - 32px);border-radius:26px}.bf-ck-f{height:min(230px,calc(100dvh - 400px))}.bf-ck-c{padding:24px 20px 20px}.bf-ck [data-n="1"] h2{font-size:21px}.bf-ck-b{grid-template-columns:1fr;gap:9px;margin-top:18px}.bf-ck [data-n="2"] .bf-ck-b{position:sticky;bottom:-20px;grid-template-columns:1fr 1fr;margin:8px -20px 0;padding:12px 20px;background:#161617}.bf-ck [data-n="2"] .bf-ck-b button{padding:0 8px;font-size:15px}.bf-ck label,.bf-ck-l{padding:13px 0}}' +
-    '@media (max-height:560px){.bf-ck{max-height:calc(100dvh - 20px)}.bf-ck-f{display:none}.bf-ck-f+.bf-ck-c{padding-top:22px}.bf-ck [data-n="1"] h2{padding-right:48px}.bf-ck-b{margin-top:14px}}' +
-    '@media (min-width:601px) and (max-height:480px){.bf-ck{width:min(680px,calc(100vw - 48px))}.bf-ck [data-n="1"] .bf-ck-b{grid-template-columns:1fr 1fr 1fr}.bf-ck [data-n="1"] .bf-ck-t{grid-column:auto}.bf-ck button{min-height:48px;padding:0 10px;font-size:15px}}' +
+    '@media (max-width:600px){.bf-ck{border-radius:26px;max-height:calc(100dvh - 32px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}.bf-ck-f{height:190px}.bf-ck-c{padding:24px 20px 20px}.bf-ck [data-n="1"] h2{font-size:21px}.bf-ck-b{margin-top:20px}.bf-ck [data-n="1"] .bf-ck-b{grid-template-columns:1fr}.bf-ck label,.bf-ck-l{padding:12px 0}.bf-ck [data-n="2"] h2{font-size:23px}.bf-ck .bf-ck-g{padding:0 6px;font-size:15px;min-height:48px;letter-spacing:-.02em}.bf-ck [data-n="2"] .bf-ck-b{gap:8px;margin-top:8px;padding:10px 0 16px}}' +
+    '@media (max-height:560px){.bf-ck-f{display:none}.bf-ck-f+.bf-ck-c{padding-top:24px}.bf-ck [data-n="1"] h2{padding-right:44px}}' +
+    '.bf-ck .bf-ck-n{margin-top:2px;padding-top:12px;border-top:1px solid rgba(255,255,255,.12)}.bf-ck [data-n="2"] .bf-ck-c{padding-bottom:0}.bf-ck [data-n="2"] .bf-ck-b{position:sticky;bottom:0;margin:14px 0 0;padding:12px 0 22px;background:#161617}.bf-ck .bf-ck-g{white-space:nowrap}' +
     '.bf-ck-pref{-webkit-appearance:none;appearance:none;background:none;border:0;padding:0;font:inherit;letter-spacing:inherit;color:inherit;cursor:pointer;text-align:left}.bf-ck-pref:hover{text-decoration:underline}.bf-ck-pref:focus-visible{outline:2px solid #F5A020;outline-offset:3px;border-radius:3px}' +
     '@media (prefers-reduced-motion:reduce){.bf-ck[open],.bf-ck::backdrop{animation:none}.bf-ck *,.bf-ck i::after{transition:none!important}.bf-ck button:active{transform:none}}' +
     '@media (forced-colors:active){.bf-ck button,.bf-ck i{border:1px solid ButtonText}.bf-ck input:checked+i{background:Highlight;forced-color-adjust:none}}@media print{.bf-ck{display:none!important}}';
@@ -197,15 +240,16 @@
     caixa.innerHTML =
       '<div data-n="1"><div class="bf-ck-f"><img src="/assets/img/bastidores/b05.webp" width="900" height="599" alt="" decoding="async"></div>' +
       '<div class="bf-ck-c"><h2 id="bf-ck-1" tabindex="-1" autofocus>Utilizamos cookies para melhorar sua experiência e medir nossa audiência.</h2>' +
-      '<div class="bf-ck-b"><button type="button" data-a="todos">Aceitar todos</button><button type="button" data-a="necessarios">Apenas necessários</button><button type="button" class="bf-ck-t" data-a="abrir">Personalizar</button></div>' +
-      '<p class="bf-ck-m">“Aceitar todos” inclui anúncios. <a href="/cookies.html" style="white-space:nowrap">Política de cookies</a></p></div></div>' +
+      '<div class="bf-ck-b"><button type="button" data-a="todos">Aceitar todos</button><button type="button" data-a="necessarios">Apenas necessários</button><button type="button" class="bf-ck-t" data-a="abrir">Personalizar</button></div></div></div>' +
       '<div data-n="2" hidden><div class="bf-ck-c"><h2 id="bf-ck-2" tabindex="-1">Preferências de cookies</h2>' +
       '<fieldset aria-labelledby="bf-ck-2">' +
       '<div class="bf-ck-l"><b>Necessários</b><em>Sempre ativos</em><span>Fazem o site, os formulários e a área do cliente funcionarem.</span></div>' +
-      '<label><b>Métricas</b><input type="checkbox" role="switch" data-c="metricas"><i aria-hidden="true"></i><span>Por onde você chegou, páginas vistas e filmes assistidos.</span></label>' +
-      '<label><b>Marketing</b><input type="checkbox" role="switch" data-c="marketing"><i aria-hidden="true"></i><span>Envia dados da visita a empresas de anúncio, como a Meta, para medir nossos anúncios e mostrá-los de novo a quem já visitou.</span></label></fieldset>' +
-      '<div class="bf-ck-b" style="margin-top:8px"><button type="button" class="bf-ck-s" data-a="salvar">Salvar escolhas</button><button type="button" class="bf-ck-g" data-a="todos">Aceitar todos</button><button type="button" class="bf-ck-g" data-a="necessarios">Apenas necessários</button></div>' +
-      '<p class="bf-ck-m">Sem autorização, o site funciona igual, só com os necessários. Esta escolha não autoriza contato comercial. Para mudar depois, use “Preferências de cookies” no rodapé. <a href="/cookies.html" style="white-space:nowrap">Política de cookies</a></p></div></div>' +
+      '<div class="bf-ck-l"><b>Contagem de visitas</b><button type="button" class="bf-ck-d" data-a="contagem"></button><span data-ct aria-live="polite"></span></div>' +
+      '<label><b>Métricas</b><input type="checkbox" role="switch" data-c="metricas"><i aria-hidden="true"></i><span>O caminho da sua visita: por onde chegou, páginas e filmes assistidos.</span></label>' +
+      '<label><b>Marketing</b><input type="checkbox" role="switch" data-c="marketing"><i aria-hidden="true"></i><span>Envia dados da visita a empresas como a Meta, para medir nossos anúncios e mostrá-los de novo a quem já visitou.</span></label></fieldset>' +
+      '<p class="bf-ck-m bf-ck-n">Recusar não limita o site. Você pode mudar depois, no rodapé. <a href="/cookies.html">Política de cookies</a></p>' +
+      '<div class="bf-ck-b"><button type="button" class="bf-ck-s" data-a="salvar">Salvar escolhas</button><button type="button" class="bf-ck-g" data-a="todos">Aceitar todos</button><button type="button" class="bf-ck-g" data-a="necessarios">Apenas necessários</button></div>' +
+      '</div></div>' +
       '<button type="button" class="bf-ck-x" data-a="fechar"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2l12 12M14 2L2 14"/></svg></button>';
     caixa.addEventListener('click', function (ev) {
       if (ev.target === caixa && aberturaManual) { fechar(); return; } /* toque no fundo: só quando a pessoa abriu pelo rodapé */
@@ -214,6 +258,7 @@
       else if (a === 'necessarios') definir(false, false, 'necessarios');
       else if (a === 'salvar') definir(caixa.querySelector('[data-c=metricas]').checked, caixa.querySelector('[data-c=marketing]').checked, 'personalizado');
       else if (a === 'abrir') nivel(2);
+      else if (a === 'contagem') { try { if (contagemDesligada()) localStorage.removeItem(SEM); else localStorage.setItem(SEM, '1'); } catch (x) {} rotuloContagem(); }
       else if (a === 'fechar') sair();
     });
     caixa.addEventListener('cancel', function (ev) { ev.preventDefault(); sair(); });
@@ -229,10 +274,16 @@
     /* já havia escolha válida e só surgiu ferramenta nova: mantém o que valia, sem ligar a nova nem perguntar outra vez */
     escolha.vistas = (escolha.vistas || []).concat(novasPend); novasPend = []; salvar(escolha); fechar();
   }
+  function rotuloContagem() {
+    var off = contagemDesligada(), b = caixa.querySelector('[data-a=contagem]');
+    b.textContent = off ? 'Ligar' : 'Desligar'; b.setAttribute('aria-label', (off ? 'Ligar' : 'Desligar') + ' contagem de visitas');
+    caixa.querySelector('[data-ct]').textContent = off ? 'Desligada neste aparelho.' : 'Soma acessos por página, canal, região aproximada e aparelho. Sem cookies e sem identificar você.';
+  }
   function nivel(n, semFoco) {
     caixa.querySelector('[data-n="1"]').hidden = n !== 1; caixa.querySelector('[data-n="2"]').hidden = n !== 2;
     caixa.setAttribute('aria-labelledby', 'bf-ck-' + n); caixa.scrollTop = 0;
     caixa.querySelector('.bf-ck-x').setAttribute('aria-label', aberturaManual ? 'Fechar sem alterar' : n === 2 ? 'Voltar' : escolha ? 'Fechar e manter a escolha atual' : 'Fechar e seguir só com os necessários');
+    if (n === 2) rotuloContagem();
     if (n === 2) ['metricas', 'marketing'].forEach(function (c) { caixa.querySelector('[data-c=' + c + ']').checked = !!(escolha && escolha[c]); });
     if (!semFoco) caixa.querySelector('#bf-ck-' + n).focus({ preventScroll: true });
   }
@@ -299,7 +350,7 @@
   };
 
   function iniciar() {
-    estilo();
+    estilo(); contar();
     document.addEventListener('click', function (ev) { if (ev.target.closest && ev.target.closest('[data-bf-cookies]')) mostrar(true); });
     addEventListener('storage', function (ev) { if (ev.key === K) { escolha = ler(); if (escolha) { fechar(); aplicar(); } } });
     if (escolha) { aplicar(); registrar(); }
